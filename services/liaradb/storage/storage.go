@@ -207,7 +207,7 @@ func (s *Storage) flush(r *async.Command[struct{}]) {
 func (s *Storage) flushUnpinned() error {
 	s.drainReturns()
 
-	for b := range s.unpinned.Iterate() {
+	for b := range s.unpinned.IterateDirty() {
 		if err := b.flushIfDirty(); err != nil {
 			return err
 		}

@@ -36,17 +36,34 @@ func (mq *MapQueue[K, V]) Push(k K, v V) {
 		mq.hash = make(map[K]hashItem)
 	}
 	var i hashItem
-	i.clean = mq.list.PushBack(mapTuple[K, V]{k, v})
+	if v.Dirty() {
+		i.dirty = mq.dirty.PushBack(mapTuple[K, V]{k, v})
+	} else {
+		i.clean = mq.list.PushBack(mapTuple[K, V]{k, v})
+	}
 	mq.hash[k] = i
 }
 
 func (mq *MapQueue[K, V]) Pop() (V, bool) {
 	f := mq.list.Front()
 	if f == nil {
-		return mq.zero()
+		return mq.popDirty()
 	}
 
 	t, ok := mq.list.Remove(f).(mapTuple[K, V])
+	if ok {
+		delete(mq.hash, t.key)
+	}
+	return t.value, ok
+}
+
+func (mq *MapQueue[K, V]) popDirty() (V, bool) {
+	f := mq.dirty.Front()
+	if f == nil {
+		return mq.zero()
+	}
+
+	t, ok := mq.dirty.Remove(f).(mapTuple[K, V])
 	if ok {
 		delete(mq.hash, t.key)
 	}
@@ -59,11 +76,19 @@ func (mq *MapQueue[K, V]) Remove(k K) (V, bool) {
 		return mq.zero()
 	}
 
-	t, ok := mq.list.Remove(e.clean).(mapTuple[K, V])
-	if ok {
-		delete(mq.hash, t.key)
+	if e.Dirty() {
+		t, ok := mq.dirty.Remove(e.dirty).(mapTuple[K, V])
+		if ok {
+			delete(mq.hash, t.key)
+		}
+		return t.value, ok
+	} else {
+		t, ok := mq.list.Remove(e.clean).(mapTuple[K, V])
+		if ok {
+			delete(mq.hash, t.key)
+		}
+		return t.value, ok
 	}
-	return t.value, ok
 }
 
 func (mq *MapQueue[K, V]) zero() (V, bool) {
@@ -71,9 +96,9 @@ func (mq *MapQueue[K, V]) zero() (V, bool) {
 	return v, false
 }
 
-func (mq MapQueue[K, V]) Iterate() iter.Seq[V] {
+func (mq MapQueue[K, V]) IterateDirty() iter.Seq[V] {
 	return func(yield func(V) bool) {
-		e := mq.list.Front()
+		e := mq.dirty.Front()
 		for {
 			if e == nil || !yield(e.Value.(mapTuple[K, V]).value) {
 				return

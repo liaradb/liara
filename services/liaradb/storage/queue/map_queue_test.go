@@ -140,7 +140,7 @@ func TestQueue_RemoveValue(t *testing.T) {
 	}
 }
 
-func TestQueue_Iterate(t *testing.T) {
+func TestQueue_IterateDirty(t *testing.T) {
 	t.Parallel()
 
 	mq := MapQueue[int, testValue]{}
@@ -151,7 +151,7 @@ func TestQueue_Iterate(t *testing.T) {
 	}
 
 	result := []testValue{}
-	for v := range mq.Iterate() {
+	for v := range mq.IterateDirty() {
 		result = append(result, v)
 	}
 
@@ -162,4 +162,4 @@ func TestQueue_Iterate(t *testing.T) {
 
 type testValue string
 
-func (testValue) Dirty() bool { return false }
+func (testValue) Dirty() bool { return true }
