@@ -5,14 +5,18 @@ import (
 	"iter"
 )
 
-type MapQueue[K comparable, V any] struct {
+type MapQueue[K comparable, V Value] struct {
 	list list.List
 	hash map[K]*list.Element
 }
 
-type mapTuple[K comparable, V any] struct {
+type mapTuple[K comparable, V Value] struct {
 	key   K
 	value V
+}
+
+type Value interface {
+	Dirty() bool
 }
 
 func (mq *MapQueue[K, V]) Count() int {

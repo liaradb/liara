@@ -8,7 +8,7 @@ import (
 func TestQueue_Count(t *testing.T) {
 	t.Parallel()
 
-	mq := MapQueue[int, string]{}
+	mq := MapQueue[int, testValue]{}
 
 	if c := mq.Count(); c != 0 {
 		t.Errorf("should be empty")
@@ -50,7 +50,7 @@ func TestQueue_Count(t *testing.T) {
 func TestQueue_PopDefault(t *testing.T) {
 	t.Parallel()
 
-	mq := MapQueue[int, string]{}
+	mq := MapQueue[int, testValue]{}
 
 	if v, ok := mq.Pop(); ok {
 		t.Error("should not return a value")
@@ -62,7 +62,7 @@ func TestQueue_PopDefault(t *testing.T) {
 func TestQueue_PopValue(t *testing.T) {
 	t.Parallel()
 
-	mq := MapQueue[int, string]{}
+	mq := MapQueue[int, testValue]{}
 
 	mq.Push(1, "a")
 	mq.Push(2, "b")
@@ -91,7 +91,7 @@ func TestQueue_PopValue(t *testing.T) {
 func TestQueue_RemoveDefault(t *testing.T) {
 	t.Parallel()
 
-	mq := MapQueue[int, string]{}
+	mq := MapQueue[int, testValue]{}
 
 	if v, ok := mq.Remove(1); ok {
 		t.Error("should not return a value")
@@ -103,7 +103,7 @@ func TestQueue_RemoveDefault(t *testing.T) {
 func TestQueue_RemoveValue(t *testing.T) {
 	t.Parallel()
 
-	mq := MapQueue[int, string]{}
+	mq := MapQueue[int, testValue]{}
 
 	mq.Push(1, "a")
 	mq.Push(2, "b")
@@ -143,14 +143,14 @@ func TestQueue_RemoveValue(t *testing.T) {
 func TestQueue_Iterate(t *testing.T) {
 	t.Parallel()
 
-	mq := MapQueue[int, string]{}
+	mq := MapQueue[int, testValue]{}
 
-	values := []string{"a", "b", "c"}
+	values := []testValue{"a", "b", "c"}
 	for k, v := range values {
 		mq.Push(k, v)
 	}
 
-	result := []string{}
+	result := []testValue{}
 	for v := range mq.Iterate() {
 		result = append(result, v)
 	}
@@ -159,3 +159,7 @@ func TestQueue_Iterate(t *testing.T) {
 		t.Errorf("incorrect result: %v, expected: %v", result, values)
 	}
 }
+
+type testValue string
+
+func (testValue) Dirty() bool { return false }
