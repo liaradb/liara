@@ -12,7 +12,6 @@ import (
 	"github.com/liaradb/liaradb/util/async"
 )
 
-// TODO: Create dirty list in FreePool. This will make flushes simpler.
 // TODO: Verify pool is filled up to max
 type Storage struct {
 	bufferSize int16
@@ -211,6 +210,10 @@ func (s *Storage) flushUnpinned() error {
 		if err := b.flushIfDirty(); err != nil {
 			return err
 		}
+	}
+
+	for b := range s.unpinned.IterateDirty() {
+		s.unpinned.MoveToClean(b.FileBlockID(), b)
 	}
 
 	return nil
