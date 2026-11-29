@@ -108,15 +108,18 @@ func (mq *MapQueue[K, V]) IterateDirty() iter.Seq[V] {
 	}
 }
 
-func (mq *MapQueue[K, V]) MoveToClean(k K, v V) {
+func (mq *MapQueue[K, V]) MoveToClean(k K, v V) bool {
 	e, ok := mq.hash[k]
 	if !ok {
-		return
+		return false
 	}
 	if e.dirty == nil {
-		return
+		return false
 	}
-	mq.dirty.Remove(e.dirty)
-	e.clean = mq.list.PushBack(v)
+
+	mt := mq.dirty.Remove(e.dirty)
+	e.clean = mq.list.PushBack(mt)
 	e.dirty = nil
+
+	return true
 }
