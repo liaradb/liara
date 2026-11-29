@@ -13,7 +13,7 @@ import (
 
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/link"
-	"github.com/liaradb/liaradb/util/queue"
+	"github.com/liaradb/liaradb/storage/queue"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 )
 
