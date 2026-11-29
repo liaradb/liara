@@ -71,6 +71,12 @@ func TestAction_String(t *testing.T) {
 		"should handle update": {
 			action: ActionUpdate,
 			result: "Update"},
+		"should handle clear": {
+			action: ActionClear,
+			result: "Clear"},
+		"should handle update header": {
+			action: ActionUpdateHeader,
+			result: "UpdateHeader"},
 	} {
 		t.Run(message, func(t *testing.T) {
 			t.Parallel()
