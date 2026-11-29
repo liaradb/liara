@@ -6,8 +6,9 @@ import (
 )
 
 type MapQueue[K comparable, V Value] struct {
-	list list.List
-	hash map[K]*list.Element
+	list  list.List
+	dirty list.List
+	hash  map[K]hashItem
 }
 
 type mapTuple[K comparable, V Value] struct {
@@ -15,20 +16,28 @@ type mapTuple[K comparable, V Value] struct {
 	value V
 }
 
+type hashItem struct {
+	clean *list.Element
+	dirty *list.Element
+}
+
+func (i hashItem) Dirty() bool { return i.dirty != nil }
+
 type Value interface {
 	Dirty() bool
 }
 
 func (mq *MapQueue[K, V]) Count() int {
-	return mq.list.Len()
+	return mq.list.Len() + mq.dirty.Len()
 }
 
 func (mq *MapQueue[K, V]) Push(k K, v V) {
 	if mq.hash == nil {
-		mq.hash = make(map[K]*list.Element)
+		mq.hash = make(map[K]hashItem)
 	}
-	e := mq.list.PushBack(mapTuple[K, V]{k, v})
-	mq.hash[k] = e
+	var i hashItem
+	i.clean = mq.list.PushBack(mapTuple[K, V]{k, v})
+	mq.hash[k] = i
 }
 
 func (mq *MapQueue[K, V]) Pop() (V, bool) {
@@ -50,7 +59,7 @@ func (mq *MapQueue[K, V]) Remove(k K) (V, bool) {
 		return mq.zero()
 	}
 
-	t, ok := mq.list.Remove(e).(mapTuple[K, V])
+	t, ok := mq.list.Remove(e.clean).(mapTuple[K, V])
 	if ok {
 		delete(mq.hash, t.key)
 	}
