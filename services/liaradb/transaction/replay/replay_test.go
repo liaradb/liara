@@ -61,8 +61,10 @@ func TestReplay(t *testing.T) {
 
 		wg.Wait()
 
-		if err := r.Recover(t.Context()); err != nil {
+		if recovered, err := r.Recover(t.Context()); err != nil {
 			t.Fatal(err)
+		} else if !recovered {
+			t.Error("should have recovered")
 		}
 	})
 }

@@ -71,14 +71,27 @@ func (m *Manager) Recover(ctx context.Context, onClose func(error)) error {
 	slog.Info("recovering...")
 
 	r := replay.NewReplay(m.storage, m.log)
-	if err := r.Recover(ctx); err != nil {
+	recovered, err := r.Recover(ctx)
+	if err != nil {
 		return err
 	}
 
-	slog.Info("recovered")
-
 	if err := m.log.StartWriter(); err != nil {
 		return err
+	}
+
+	if recovered {
+		if _, err = m.log.Recover(ctx); err != nil {
+			return err
+		}
+
+		if _, err = m.log.Checkpoint(ctx); err != nil {
+			return err
+		}
+
+		slog.Info("recovered")
+	} else {
+		slog.Info("nothing to recover")
 	}
 
 	slog.Info("log running")

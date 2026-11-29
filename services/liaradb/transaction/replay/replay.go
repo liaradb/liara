@@ -31,19 +31,21 @@ func NewReplay(
 	}
 }
 
-func (re *Replay) Recover(ctx context.Context) error {
+func (re *Replay) Recover(ctx context.Context) (bool, error) {
 	it, err := re.log.IterateFromCheckpoint()
 	if err != nil {
-		return err
+		return false, err
 	}
 
+	recovered := false
 	for r := range it {
 		if err := re.recoverRecord(ctx, r); err != nil {
-			return err
+			return false, err
 		}
+		recovered = true
 	}
 
-	return nil
+	return recovered, nil
 }
 
 func (re *Replay) recoverRecord(ctx context.Context, r *record.Record) error {
