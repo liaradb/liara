@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"slices"
 	"testing"
 	"uuid"
 
@@ -331,5 +332,60 @@ func TestEventSourceController__Tenant(t *testing.T) {
 	})
 	if err == nil {
 		t.Error("should return error")
+	}
+}
+
+func TestEventSourceController__Tenant__List(t *testing.T) {
+	t.Parallel()
+	esc := NewEventSourceController(
+		&testEventService{},
+		&testOutboxService{},
+		&testTenantService{})
+
+	name0 := "name0"
+	name1 := "name1"
+	name2 := "name2"
+
+	if _, err := esc.CreateTenant(t.Context(), &liara.CreateTenantRequest{
+		Name: name0,
+	}); err != nil {
+		t.Error(err)
+	}
+
+	if _, err := esc.CreateTenant(t.Context(), &liara.CreateTenantRequest{
+		Name: name1,
+	}); err != nil {
+		t.Error(err)
+	}
+
+	if _, err := esc.CreateTenant(t.Context(), &liara.CreateTenantRequest{
+		Name: name2,
+	}); err != nil {
+		t.Error(err)
+	}
+
+	result := make([]*liara.Tenant, 0, 3)
+	if err := esc.ListTenants(&liara.ListTenantsRequest{}, newTestStream(t.Context(), func(tn *liara.Tenant) {
+		result = append(result, tn)
+	})); err != nil {
+		t.Fatal(err)
+	}
+
+	if l, want := len(result), 3; l != want {
+		t.Errorf("incorrect result length: %v, expected: %v", l, want)
+	}
+
+	names := []string{name0, name1, name2}
+
+	if n := result[0].Name; !slices.Contains(names, n) {
+		t.Error("should contain name")
+	}
+
+	if n := result[1].Name; !slices.Contains(names, n) {
+		t.Error("should contain name")
+	}
+
+	if n := result[2].Name; !slices.Contains(names, n) {
+		t.Error("should contain name")
 	}
 }
