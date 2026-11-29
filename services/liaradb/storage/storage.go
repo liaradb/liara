@@ -8,6 +8,7 @@ import (
 
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/queue"
 	"github.com/liaradb/liaradb/util/async"
 )
 
@@ -18,7 +19,7 @@ type Storage struct {
 	fs         filecache.FileSystem
 	dir        string
 	pinned     map[link.FileBlockID]*Buffer
-	unpinned   FreePool
+	unpinned   queue.MapQueue[link.FileBlockID, *Buffer]
 	bufferReqs async.Handler[bufferQuery, *Buffer]
 	highWReqs  async.Handler[link.FileName, link.FileBlockID]
 	flushReqs  async.CommandHandler[struct{}]
@@ -28,7 +29,7 @@ type Storage struct {
 	hwMux      sync.RWMutex
 }
 
-func New(fs filecache.FileSystem, unpinned FreePool, max int, bs int16, dir string) *Storage {
+func New(fs filecache.FileSystem, max int, bs int16, dir string) *Storage {
 	return &Storage{
 		bufferSize: bs,
 		fs:         fs,
@@ -38,7 +39,6 @@ func New(fs filecache.FileSystem, unpinned FreePool, max int, bs int16, dir stri
 		flushReqs:  make(async.CommandHandler[struct{}]),
 		returns:    make(chan *Buffer, max),
 		pinned:     make(map[link.FileBlockID]*Buffer, max),
-		unpinned:   unpinned,
 		max:        max,
 		highWater:  make(map[link.FileName]link.BlockID),
 	}

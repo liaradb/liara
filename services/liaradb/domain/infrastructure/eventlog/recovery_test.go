@@ -15,7 +15,6 @@ import (
 	"github.com/liaradb/liaradb/domain/value"
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage"
-	"github.com/liaradb/liaradb/storage/lrupool"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 	"github.com/liaradb/liaradb/util/testing/txtesting"
 )
@@ -58,7 +57,7 @@ func write(
 	tn tablename.TableName,
 	events []*entity.Event,
 ) {
-	s := storage.New(fsys, lrupool.New(), max, bs, dir)
+	s := storage.New(fsys, max, bs, dir)
 	el := New(indexed.New(heap.New()))
 
 	ctx, cancel := context.WithCancel(baseCtx)
@@ -93,7 +92,7 @@ func recover(
 	tn tablename.TableName,
 	events []*entity.Event,
 ) {
-	s := storage.New(fsys, lrupool.New(), max, bs, dir)
+	s := storage.New(fsys, max, bs, dir)
 	el := New(indexed.New(heap.New()))
 
 	ctx, cancel := context.WithCancel(ctx)

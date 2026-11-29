@@ -13,7 +13,6 @@ import (
 
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/link"
-	"github.com/liaradb/liaradb/storage/queue"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 )
 
@@ -138,7 +137,7 @@ func TestStorage_Run(t *testing.T) {
 func testStorage_Run(t *testing.T) {
 	fsys := filetesting.New(nil)
 	dir := path.Join(t.TempDir(), "dir")
-	s := New(fsys, &queue.MapQueue[link.FileBlockID, *Buffer]{}, 2, 1024, dir)
+	s := New(fsys, 2, 1024, dir)
 
 	if _, err := fsys.Stat(dir); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("dir should not exist")
@@ -528,7 +527,7 @@ func createStorageWithFileSystem(t *testing.T, max int, bs int16, fsys filecache
 	t.Helper()
 
 	dir := t.TempDir()
-	s := New(fsys, &queue.MapQueue[link.FileBlockID, *Buffer]{}, max, bs, dir)
+	s := New(fsys, max, bs, dir)
 
 	if d := s.Dir(); d != dir {
 		t.Fatalf("incorrect dir: %v, expected: %v", d, dir)

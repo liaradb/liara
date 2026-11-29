@@ -14,7 +14,6 @@ import (
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/recovery/segment"
 	"github.com/liaradb/liaradb/storage"
-	"github.com/liaradb/liaradb/storage/lrupool"
 	"github.com/liaradb/liaradb/transaction"
 	"github.com/liaradb/liaradb/transaction/log"
 	"google.golang.org/grpc"
@@ -39,7 +38,6 @@ func New(conf configuration) *Application {
 
 	s := storage.New(
 		fsys,
-		lrupool.New(),
 		conf.Buffers,
 		int16(conf.BlockSize),
 		path.Join(conf.Directory, "tenants"))

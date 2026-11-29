@@ -6,7 +6,6 @@ import (
 
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage"
-	"github.com/liaradb/liaradb/storage/lrupool"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 )
 
@@ -48,7 +47,7 @@ func CreateStorage(t *testing.T, max int, bs int16) *storage.Storage {
 func CreateStorageWithFileSystem(t *testing.T, max int, bs int16, fsys filecache.FileSystem, dir string) *storage.Storage {
 	t.Helper()
 
-	s := storage.New(fsys, lrupool.New(), max, bs, dir)
+	s := storage.New(fsys, max, bs, dir)
 	if err := s.Run(t.Context()); err != nil {
 		t.Fatal(err)
 	}
