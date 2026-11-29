@@ -212,10 +212,7 @@ func (s *Storage) flushUnpinned() error {
 		}
 	}
 
-	for b := range s.unpinned.IterateDirty() {
-		_ = s.unpinned.MoveToClean(b.FileBlockID(), b)
-	}
-
+	s.unpinned.MoveToClean()
 	return nil
 }
 

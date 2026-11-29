@@ -6,9 +6,10 @@ import (
 )
 
 type MapQueue[K comparable, V Value] struct {
-	list  list.List
-	dirty list.List
-	hash  map[K]*hashItem
+	list     list.List
+	dirty    list.List
+	flushing list.List
+	hash     map[K]*hashItem
 }
 
 type mapTuple[K comparable, V Value] struct {
@@ -28,7 +29,7 @@ type Value interface {
 }
 
 func (mq *MapQueue[K, V]) Count() int {
-	return mq.list.Len() + mq.dirty.Len()
+	return mq.list.Len() + mq.dirty.Len() + mq.flushing.Len()
 }
 
 func (mq *MapQueue[K, V]) Push(k K, v V) {
@@ -97,8 +98,9 @@ func (mq *MapQueue[K, V]) zero() (V, bool) {
 }
 
 func (mq *MapQueue[K, V]) IterateDirty() iter.Seq[V] {
+	mq.moveDirtyToFlushing()
 	return func(yield func(V) bool) {
-		e := mq.dirty.Front()
+		e := mq.flushing.Front()
 		for {
 			if e == nil || !yield(e.Value.(mapTuple[K, V]).value) {
 				return
@@ -108,18 +110,12 @@ func (mq *MapQueue[K, V]) IterateDirty() iter.Seq[V] {
 	}
 }
 
-func (mq *MapQueue[K, V]) MoveToClean(k K, v V) bool {
-	e, ok := mq.hash[k]
-	if !ok {
-		return false
-	}
-	if e.dirty == nil {
-		return false
-	}
+func (mq *MapQueue[K, V]) moveDirtyToFlushing() {
+	mq.flushing.PushBackList(&mq.dirty)
+	mq.dirty.Init()
+}
 
-	mt := mq.dirty.Remove(e.dirty)
-	e.clean = mq.list.PushBack(mt)
-	e.dirty = nil
-
-	return true
+func (mq *MapQueue[K, V]) MoveToClean() {
+	mq.list.PushBackList(&mq.flushing)
+	mq.flushing.Init()
 }

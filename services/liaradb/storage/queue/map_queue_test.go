@@ -200,11 +200,7 @@ func TestQueue_MoveToClean(t *testing.T) {
 			t.Errorf("incorrect result: %v, expected: %v", result, want)
 		}
 
-		if !mq.MoveToClean(1, &a) ||
-			!mq.MoveToClean(2, &b) ||
-			!mq.MoveToClean(3, &c) {
-			t.Error("should be able to move")
-		}
+		mq.MoveToClean()
 
 		result = make([]*testValue, 0, len(want))
 		for i := range mq.IterateDirty() {
@@ -231,32 +227,6 @@ func TestQueue_MoveToClean(t *testing.T) {
 			t.Fatal("should pop")
 		} else if c1.value != c.value {
 			t.Errorf("incorrect item: %v, expected: %v", c1, c)
-		}
-	})
-
-	t.Run("should not move nonexistant item", func(t *testing.T) {
-		t.Parallel()
-
-		mq := MapQueue[int, *testValue]{}
-
-		a := newTestValueDirty("a")
-
-		if mq.MoveToClean(1, &a) {
-			t.Fatal("should not move nonexistant items")
-		}
-	})
-
-	t.Run("should not move clean item", func(t *testing.T) {
-		t.Parallel()
-
-		mq := MapQueue[int, *testValue]{}
-
-		a := newTestValue("a")
-
-		mq.Push(1, &a)
-
-		if mq.MoveToClean(1, &a) {
-			t.Fatal("should not move clean items")
 		}
 	})
 }
