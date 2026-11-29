@@ -9,6 +9,7 @@ import (
 	"github.com/liaradb/liaradb/collection/tablename"
 	"github.com/liaradb/liaradb/encoder/buffer"
 	"github.com/liaradb/liaradb/encoder/page"
+	"github.com/liaradb/liaradb/recovery/logpage"
 	"github.com/liaradb/liaradb/storage"
 	"github.com/liaradb/liaradb/transaction/log"
 	"github.com/liaradb/liaradb/transaction/record"
@@ -31,21 +32,21 @@ func NewReplay(
 	}
 }
 
-func (re *Replay) Recover(ctx context.Context) (bool, error) {
-	it, err := re.log.IterateFromCheckpoint()
+func (re *Replay) Recover(ctx context.Context) (bool, logpage.LogSequenceNumber, error) {
+	it, lsn, err := re.log.IterateFromCheckpoint()
 	if err != nil {
-		return false, err
+		return false, lsn, err
 	}
 
 	recovered := false
 	for r := range it {
 		if err := re.recoverRecord(ctx, r); err != nil {
-			return false, err
+			return false, lsn, err
 		}
 		recovered = true
 	}
 
-	return recovered, nil
+	return recovered, lsn, nil
 }
 
 func (re *Replay) recoverRecord(ctx context.Context, r *record.Record) error {

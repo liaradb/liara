@@ -48,23 +48,26 @@ func TestReplay(t *testing.T) {
 			link.FileRecordID{},
 			[]byte{1, 2, 3, 4, 5},
 		); err != nil {
-			t.Error(err)
+			t.Fatal(err)
 		} else if lsn != logpage.NewLogSequenceNumber(2) {
-			t.Errorf("incorrect value: %v, expected: %v", lsn, 1)
+			t.Errorf("incorrect value: %v, expected: %v", lsn, logpage.NewLogSequenceNumber(2))
 		}
 
-		if lsn, err := l.Commit(t.Context(), txid); err != nil {
-			t.Error(err)
+		lsn, err := l.Commit(t.Context(), txid)
+		if err != nil {
+			t.Fatal(err)
 		} else if lsn != logpage.NewLogSequenceNumber(3) {
-			t.Errorf("incorrect value: %v, expected: %v", lsn, 1)
+			t.Errorf("incorrect value: %v, expected: %v", lsn, logpage.NewLogSequenceNumber(3))
 		}
 
 		wg.Wait()
 
-		if recovered, err := r.Recover(t.Context()); err != nil {
+		if recovered, l, err := r.Recover(t.Context()); err != nil {
 			t.Fatal(err)
 		} else if !recovered {
 			t.Error("should have recovered")
+		} else if l != logpage.NewLogSequenceNumber(0) {
+			t.Errorf("incorrect log sequence number: %v, expected: %v", l, logpage.NewLogSequenceNumber(0))
 		}
 	})
 }

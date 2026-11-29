@@ -267,15 +267,23 @@ func testLog_FlushCheckpoint(t *testing.T) {
 
 	txid := record.NewTransactionID(1)
 
-	_, err := l.Checkpoint(t.Context(), txid)
+	lsnCP, err := l.Checkpoint(t.Context(), txid)
 	if err != nil {
 		t.Fatal(err)
 	}
 
+	if err := l.Flush(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
 	l1 := createLogAllStart(t, 320, 3, 320, fsys, dir)
-	it, err := l1.IterateFromCheckpoint()
+	it, lsn, err := l1.IterateFromCheckpoint()
 	if err != nil {
 		t.Fatal(err)
+	}
+
+	if lsn != lsnCP {
+		t.Errorf("incorrect log sequence number: %v, expected: %v", lsn, lsnCP)
 	}
 
 	count := 0
@@ -296,7 +304,7 @@ func TestLog_EmptyReader(t *testing.T) {
 func testLog_EmptyReader(t *testing.T) {
 	l := createLogStart(t, 320, 2, 320)
 
-	it, err := l.IterateFromCheckpoint()
+	it, lsn, err := l.IterateFromCheckpoint()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -308,6 +316,10 @@ func testLog_EmptyReader(t *testing.T) {
 
 	if c != 0 {
 		t.Errorf("incorrect count: %v, expected: %v", c, 0)
+	}
+
+	if lsn != logpage.NewLogSequenceNumber(0) {
+		t.Errorf("incorrect log sequence number: %v, expected: %v", lsn, logpage.NewLogSequenceNumber(0))
 	}
 }
 
@@ -347,7 +359,7 @@ func testLog_Iterate(t *testing.T) {
 
 	l = createLogAllStart(t, 320, 2, 320, fsys, dir)
 
-	it, err := l.IterateFromCheckpoint()
+	it, lsn, err := l.IterateFromCheckpoint()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -365,6 +377,9 @@ func testLog_Iterate(t *testing.T) {
 	}
 	if i != count {
 		t.Errorf("incorrect count: %v, expected: %v", i, count)
+	}
+	if lsn != logpage.NewLogSequenceNumber(0) {
+		t.Errorf("incorrect log sequence number: %v, expected: %v", lsn, logpage.NewLogSequenceNumber(0))
 	}
 }
 
@@ -428,7 +443,7 @@ func testLog_Recover(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		it, err := l.IterateFromCheckpoint()
+		it, lsn, err := l.IterateFromCheckpoint()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -450,6 +465,9 @@ func testLog_Recover(t *testing.T) {
 		}
 		if i != 2 {
 			t.Errorf("incorrect count: %v, expected: %v", i, 2)
+		}
+		if lsn != logpage.NewLogSequenceNumber(0) {
+			t.Errorf("incorrect log sequence number: %v, expected: %v", lsn, logpage.NewLogSequenceNumber(0))
 		}
 	}
 }
@@ -507,7 +525,7 @@ func testLog_RecoverMany(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		it, err := l.IterateFromCheckpoint()
+		it, lsn, err := l.IterateFromCheckpoint()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -525,6 +543,9 @@ func testLog_RecoverMany(t *testing.T) {
 		}
 		if i != int(aCount1.Value()) {
 			t.Errorf("incorrect count: %v, expected: %v", i, aCount1)
+		}
+		if lsn != logpage.NewLogSequenceNumber(0) {
+			t.Errorf("incorrect log sequence number: %v, expected: %v", lsn, logpage.NewLogSequenceNumber(0))
 		}
 
 		if err := l.Close(); err != nil {
@@ -572,7 +593,7 @@ func testLog_RecoverMany(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		it, err := l.IterateFromCheckpoint()
+		it, lsn, err := l.IterateFromCheckpoint()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -591,6 +612,9 @@ func testLog_RecoverMany(t *testing.T) {
 		}
 		if i != int(aCount) {
 			t.Errorf("incorrect count: %v, expected: %v", i, aCount)
+		}
+		if lsn != logpage.NewLogSequenceNumber(0) {
+			t.Errorf("incorrect log sequence number: %v, expected: %v", lsn, logpage.NewLogSequenceNumber(0))
 		}
 
 		if err := l.Close(); err != nil {
@@ -634,7 +658,7 @@ func testLog_Recover__Iterate(t *testing.T) {
 
 	l = createLogAllStart(t, 320, 2, 320, fsys, dir)
 
-	it, err := l.IterateFromCheckpoint()
+	it, lsn, err := l.IterateFromCheckpoint()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -652,6 +676,9 @@ func testLog_Recover__Iterate(t *testing.T) {
 	}
 	if i != count {
 		t.Errorf("incorrect count: %v, expected: %v", i, count)
+	}
+	if lsn != logpage.NewLogSequenceNumber(0) {
+		t.Errorf("incorrect log sequence number: %v, expected: %v", lsn, logpage.NewLogSequenceNumber(0))
 	}
 }
 
@@ -708,7 +735,7 @@ func testLog_Commit(t *testing.T) {
 
 	l2 := createLogAllStart(t, 320, 3, 320, fsys, dir)
 
-	it, err := l2.IterateFromCheckpoint()
+	it, lsn, err := l2.IterateFromCheckpoint()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -747,6 +774,9 @@ func testLog_Commit(t *testing.T) {
 	if count != 6 {
 		t.Errorf("incorrect count: %v, expected: %v", count, 6)
 	}
+	if lsn != logpage.NewLogSequenceNumber(0) {
+		t.Errorf("incorrect log sequence number: %v, expected: %v", lsn, logpage.NewLogSequenceNumber(0))
+	}
 }
 
 func TestLog_Insert(t *testing.T) {
@@ -779,7 +809,7 @@ func testLog_Insert(t *testing.T) {
 
 	l2 := createLogAllStart(t, 320, 3, 320, fsys, dir)
 
-	it, err := l2.IterateFromCheckpoint()
+	it, lsn, err := l2.IterateFromCheckpoint()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -794,6 +824,9 @@ func testLog_Insert(t *testing.T) {
 
 	if count != 1 {
 		t.Errorf("incorrect count: %v, expected: %v", count, 1)
+	}
+	if lsn != logpage.NewLogSequenceNumber(0) {
+		t.Errorf("incorrect log sequence number: %v, expected: %v", lsn, logpage.NewLogSequenceNumber(0))
 	}
 }
 
@@ -839,7 +872,7 @@ func testLog_InsertAndCommit(t *testing.T) {
 
 	l2 := createLogAllStart(t, 320, 3, 320, fsys, dir)
 
-	it, err := l2.IterateFromCheckpoint()
+	it, lsn, err := l2.IterateFromCheckpoint()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -861,6 +894,9 @@ func testLog_InsertAndCommit(t *testing.T) {
 
 	if count != 2 {
 		t.Errorf("incorrect count: %v, expected: %v", count, 2)
+	}
+	if lsn != logpage.NewLogSequenceNumber(0) {
+		t.Errorf("incorrect log sequence number: %v, expected: %v", lsn, logpage.NewLogSequenceNumber(0))
 	}
 }
 
@@ -887,7 +923,7 @@ func testLog_Rollback(t *testing.T) {
 
 	l2 := createLogAllStart(t, 320, 3, 320, fsys, dir)
 
-	it, err := l2.IterateFromCheckpoint()
+	it, lsn, err := l2.IterateFromCheckpoint()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -902,6 +938,9 @@ func testLog_Rollback(t *testing.T) {
 
 	if count != 1 {
 		t.Errorf("incorrect count: %v, expected: %v", count, 1)
+	}
+	if lsn != logpage.NewLogSequenceNumber(0) {
+		t.Errorf("incorrect log sequence number: %v, expected: %v", lsn, logpage.NewLogSequenceNumber(0))
 	}
 }
 
@@ -930,7 +969,7 @@ func testLog_Start(t *testing.T) {
 
 	l2 := createLogAllStart(t, 320, 3, 320, fsys, dir)
 
-	it, err := l2.IterateFromCheckpoint()
+	it, lsn, err := l2.IterateFromCheckpoint()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -945,6 +984,9 @@ func testLog_Start(t *testing.T) {
 
 	if count != 1 {
 		t.Errorf("incorrect count: %v, expected: %v", count, 1)
+	}
+	if lsn != logpage.NewLogSequenceNumber(0) {
+		t.Errorf("incorrect log sequence number: %v, expected: %v", lsn, logpage.NewLogSequenceNumber(0))
 	}
 }
 
@@ -980,7 +1022,7 @@ func testLog_Update(t *testing.T) {
 
 	l2 := createLogAllStart(t, 320, 3, 320, fsys, dir)
 
-	it, err := l2.IterateFromCheckpoint()
+	it, lsn, err := l2.IterateFromCheckpoint()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -995,6 +1037,9 @@ func testLog_Update(t *testing.T) {
 
 	if count != 1 {
 		t.Errorf("incorrect count: %v, expected: %v", count, 1)
+	}
+	if lsn != logpage.NewLogSequenceNumber(0) {
+		t.Errorf("incorrect log sequence number: %v, expected: %v", lsn, logpage.NewLogSequenceNumber(0))
 	}
 }
 

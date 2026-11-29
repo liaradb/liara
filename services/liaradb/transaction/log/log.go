@@ -267,21 +267,23 @@ func (l *Log) Flush(ctx context.Context) error {
 }
 
 // Iterate in reverse until Checkpoint. Then iterate forward entil end of log.
-func (l *Log) IterateFromCheckpoint() (iter.Seq[*record.Record], error) {
+func (l *Log) IterateFromCheckpoint() (iter.Seq[*record.Record], logpage.LogSequenceNumber, error) {
 	// Currently stores in a list, but memory usage is potentially high.
 	rcs := list.New()
+	var lsn logpage.LogSequenceNumber
 
 	for rc, err := range l.it.Reverse() {
 		if err != nil {
-			return nil, err
+			return nil, lsn, err
 		}
 
 		if rc.IsCheckpoint() {
+			lsn = rc.LogSequenceNumber()
 			break
 		}
 
 		rcs.PushBack(rc)
 	}
 
-	return iterator.Reverse[*record.Record](rcs), nil
+	return iterator.Reverse[*record.Record](rcs), lsn, nil
 }

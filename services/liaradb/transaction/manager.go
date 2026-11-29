@@ -71,7 +71,7 @@ func (m *Manager) Recover(ctx context.Context, onClose func(error)) error {
 	slog.Info("recovering...")
 
 	r := replay.NewReplay(m.storage, m.log)
-	recovered, err := r.Recover(ctx)
+	recovered, lsn, err := r.Recover(ctx)
 	if err != nil {
 		return err
 	}
@@ -85,12 +85,15 @@ func (m *Manager) Recover(ctx context.Context, onClose func(error)) error {
 			return err
 		}
 
-		if _, err = m.log.Checkpoint(ctx); err != nil {
+		lsn, err := m.log.Checkpoint(ctx)
+		if err != nil {
 			return err
 		}
 
+		m.setCheckpoint(lsn)
 		slog.Info("recovered")
 	} else {
+		m.setCheckpoint(lsn)
 		slog.Info("nothing to recover")
 	}
 
