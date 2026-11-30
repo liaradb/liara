@@ -164,6 +164,8 @@ func TestQueue_IterateDirty(t *testing.T) {
 		mq.Push(k, v)
 	}
 
+	mq.MoveToFlushing()
+
 	result := []testValue{}
 	for v := range mq.IterateDirty() {
 		result = append(result, v)
@@ -189,6 +191,8 @@ func TestQueue_MoveToClean(t *testing.T) {
 		mq.Push(1, &a)
 		mq.Push(2, &b)
 		mq.Push(3, &c)
+
+		mq.MoveToFlushing()
 
 		want := []*testValue{&a, &b, &c}
 		result := make([]*testValue, 0, len(want))
