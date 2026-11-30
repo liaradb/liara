@@ -110,6 +110,12 @@ func (mq *MapQueue[K, V]) MoveToClean() {
 	mq.flushingCount = 0
 }
 
+func (mq *MapQueue[K, V]) MoveToDirty() {
+	mq.dirty.PushBackList(&mq.flushing)
+	mq.flushing.Init()
+	mq.flushingCount = 0
+}
+
 func (mq *MapQueue[K, V]) IterateDirty() iter.Seq[V] {
 	return func(yield func(V) bool) {
 		e := mq.flushing.Front()

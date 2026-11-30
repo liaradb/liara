@@ -207,13 +207,31 @@ func (s *Storage) flushUnpinned() error {
 	s.drainReturns()
 	s.unpinned.MoveToFlushing()
 
-	for b := range s.unpinned.IterateDirty() {
-		if err := b.flushIfDirty(); err != nil {
-			return err
+	ok := false
+	defer func() {
+		if !ok {
+			s.unpinned.MoveToDirty()
 		}
+	}()
+
+	errChan := make(chan error, 1)
+
+	go func() {
+		for b := range s.unpinned.IterateDirty() {
+			if err := b.flushIfDirty(); err != nil {
+				errChan <- err
+				return
+			}
+		}
+		errChan <- nil
+	}()
+
+	if err := <-errChan; err != nil {
+		return err
 	}
 
 	s.unpinned.MoveToClean()
+	ok = true
 	return nil
 }
 
