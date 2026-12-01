@@ -100,7 +100,7 @@ func (mq *MapQueue[K, V]) zero() (V, bool) {
 
 func (mq *MapQueue[K, V]) MoveToFlushing() {
 	mq.flushing.PushBackList(&mq.dirty)
-	mq.flushingCount = mq.flushing.Len()
+	mq.flushingCount += mq.flushing.Len()
 	mq.dirty.Init()
 }
 

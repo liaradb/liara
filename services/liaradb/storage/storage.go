@@ -194,19 +194,22 @@ func (s *Storage) getHighWater(r *async.Request[link.FileName, link.FileBlockID]
 	r.Reply(s.highFileBlockID(fn), nil)
 }
 
+// This is currently only called by a ticker.
+// It is synchronous.
 func (s *Storage) FlushUnpinned(ctx context.Context) error {
 	return s.flushReqs.Send(ctx, struct{}{})
 }
 
 // TODO: Don't block the Storage thread while flushing
 func (s *Storage) flush(r *async.Command[struct{}]) {
-	r.Reply(s.flushUnpinned())
+	s.drainReturns()
+	s.unpinned.MoveToFlushing()
+	go func() {
+		r.Reply(s.flushUnpinned())
+	}()
 }
 
 func (s *Storage) flushUnpinned() error {
-	s.drainReturns()
-	s.unpinned.MoveToFlushing()
-
 	ok := false
 	defer func() {
 		if !ok {
@@ -214,20 +217,10 @@ func (s *Storage) flushUnpinned() error {
 		}
 	}()
 
-	errChan := make(chan error, 1)
-
-	go func() {
-		for b := range s.unpinned.IterateDirty() {
-			if err := b.flushIfDirty(); err != nil {
-				errChan <- err
-				return
-			}
+	for b := range s.unpinned.IterateDirty() {
+		if err := b.flushIfDirty(); err != nil {
+			return err
 		}
-		errChan <- nil
-	}()
-
-	if err := <-errChan; err != nil {
-		return err
 	}
 
 	s.unpinned.MoveToClean()
