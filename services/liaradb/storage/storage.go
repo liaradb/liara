@@ -308,7 +308,8 @@ func (s *Storage) release(b *Buffer) {
 	s.returns <- b
 }
 
-func (s *Storage) openFile(fbid link.FileBlockID) (filecache.File, error) {
+// TODO: This should be private
+func (s *Storage) OpenFile(fbid link.FileBlockID) (filecache.File, error) {
 	return s.openHighwater(fbid.FileName())
 }
 
