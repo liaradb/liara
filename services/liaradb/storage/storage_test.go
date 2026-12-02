@@ -752,8 +752,8 @@ func testStorage_Highwater(t *testing.T) {
 
 	if h, err := s.Highwater(ctx, fn); err != nil {
 		t.Fatal(err)
-	} else if h != fn.FileBlockID(0) {
-		t.Errorf("incorrect highwater: %v, expected: %v", h, fn.FileBlockID(0))
+	} else if h != 0 {
+		t.Errorf("incorrect highwater: %v, expected: %v", h, link.BlockID(0))
 	}
 
 	if b, err := s.RequestNext(ctx, fn); err != nil {
@@ -764,8 +764,8 @@ func testStorage_Highwater(t *testing.T) {
 
 	if h, err := s.Highwater(ctx, fn); err != nil {
 		t.Fatal(err)
-	} else if h != fn.FileBlockID(1) {
-		t.Errorf("incorrect highwater: %v, expected: %v", h, fn.FileBlockID(1))
+	} else if h != 1 {
+		t.Errorf("incorrect highwater: %v, expected: %v", h, link.BlockID(1))
 	}
 
 	synctest.Wait()

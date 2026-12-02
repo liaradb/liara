@@ -13,5 +13,5 @@ func newQueryCurrent(fn link.FileName) bufferQuery {
 }
 
 func (q queryCurrent) getBufferID(s *Storage) (link.FileBlockID, bool) {
-	return s.highWater.highFileBlockID(q.fileName), false
+	return q.fileName.FileBlockID(s.highWater.highBlockID(q.fileName)), false
 }

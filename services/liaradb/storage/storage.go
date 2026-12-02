@@ -19,7 +19,7 @@ type Storage struct {
 	pinned     map[link.FileBlockID]*Buffer
 	unpinned   queue.MapQueue[link.FileBlockID, *Buffer]
 	bufferReqs async.Handler[bufferQuery, *Buffer]
-	highWReqs  async.Handler[link.FileName, link.FileBlockID]
+	highWReqs  async.Handler[link.FileName, link.BlockID]
 	flushReqs  async.CommandHandler[struct{}]
 	returns    chan *Buffer
 	max        int
@@ -32,7 +32,7 @@ func New(fs filecache.FileSystem, max int, bs int16, dir string) *Storage {
 		fs:         fs,
 		dir:        dir,
 		bufferReqs: make(chan *bufferRequest),
-		highWReqs:  make(async.Handler[link.FileName, link.FileBlockID]),
+		highWReqs:  make(async.Handler[link.FileName, link.BlockID]),
 		flushReqs:  make(async.CommandHandler[struct{}]),
 		returns:    make(chan *Buffer, max),
 		pinned:     make(map[link.FileBlockID]*Buffer, max),
@@ -181,14 +181,14 @@ func (s *Storage) unpinAfterRelease(b *Buffer) bool {
 	return false
 }
 
-func (s *Storage) getHighWater(r *async.Request[link.FileName, link.FileBlockID]) {
+func (s *Storage) getHighWater(r *async.Request[link.FileName, link.BlockID]) {
 	fn := r.Value()
 	if _, err := s.openHighwater(fn); err != nil {
-		r.Reply(link.FileBlockID{}, err)
+		r.Reply(0, err)
 		return
 	}
 
-	r.Reply(s.highWater.highFileBlockID(fn), nil)
+	r.Reply(s.highWater.highBlockID(fn), nil)
 }
 
 // This is currently only called by a ticker.
@@ -248,9 +248,9 @@ func (s *Storage) moveToUnpinned(b *Buffer) {
 	s.unpinned.Push(b.FileBlockID(), b)
 }
 
-func (s *Storage) Highwater(ctx context.Context, fn link.FileName) (link.FileBlockID, error) {
+func (s *Storage) Highwater(ctx context.Context, fn link.FileName) (link.BlockID, error) {
 	if s.highWReqs == nil {
-		return link.FileBlockID{}, ErrNotInitialized
+		return 0, ErrNotInitialized
 	}
 
 	return s.highWReqs.Send(ctx, fn)

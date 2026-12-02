@@ -37,19 +37,19 @@ func (hw *highWater) init(fn link.FileName, f filecache.File, bs int16) error {
 	return nil
 }
 
-func (hw *highWater) highFileBlockID(fn link.FileName) link.FileBlockID {
+func (hw *highWater) highBlockID(fn link.FileName) link.BlockID {
 	hw.hwMux.RLock()
 	defer hw.hwMux.RUnlock()
 
-	return fn.FileBlockID(hw.blockIDs[fn])
+	return hw.blockIDs[fn]
 }
 
-func (s *highWater) incrementHighFileBlockID(fn link.FileName) link.FileBlockID {
+func (s *highWater) incrementHighBlockID(fn link.FileName) link.BlockID {
 	s.hwMux.Lock()
 	defer s.hwMux.Unlock()
 
 	hw := s.blockIDs[fn]
 	hw++
 	s.blockIDs[fn] = hw
-	return fn.FileBlockID(hw)
+	return hw
 }
