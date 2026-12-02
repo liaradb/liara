@@ -193,32 +193,19 @@ func (s *Storage) FlushUnpinned(ctx context.Context) error {
 	return s.flushReqs.Send(ctx, struct{}{})
 }
 
-// TODO: Don't block the Storage thread while flushing
 func (s *Storage) flush(r *async.Command[struct{}]) {
 	s.drainReturns()
-	s.unpinned.MoveToFlushing()
+
+	// TODO: Flush without making copies of Buffers
+	fbs := s.unpinned.MoveToFlushing(func(b *Buffer) *FlushBuffer {
+		fb := newFlushBuffer(s, int(s.bufferSize))
+		fb.copy(b.FileBlockID(), b.Raw())
+		return fb
+	})
+
 	go func() {
-		r.Reply(s.flushUnpinned())
+		r.Reply(s.flushUnpinned(fbs))
 	}()
-}
-
-func (s *Storage) flushUnpinned() error {
-	ok := false
-	defer func() {
-		if !ok {
-			s.unpinned.MoveToDirty()
-		}
-	}()
-
-	for b := range s.unpinned.IterateDirty() {
-		if err := b.flushIfDirty(); err != nil {
-			return err
-		}
-	}
-
-	s.unpinned.MoveToClean()
-	ok = true
-	return nil
 }
 
 func (s *Storage) drainReturns() {
@@ -242,6 +229,16 @@ func (s *Storage) returnBuffer(b *Buffer) {
 func (s *Storage) moveToUnpinned(b *Buffer) {
 	delete(s.pinned, b.FileBlockID())
 	s.unpinned.Push(b.FileBlockID(), b)
+}
+
+func (s *Storage) flushUnpinned(fbs []*FlushBuffer) error {
+	for _, fb := range fbs {
+		// TODO: Fsync after instead of per Buffer
+		if err := fb.Flush(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Storage) Highwater(ctx context.Context, fn link.FileName) (link.BlockID, error) {

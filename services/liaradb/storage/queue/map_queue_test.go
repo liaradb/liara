@@ -8,7 +8,7 @@ import (
 func TestQueue_Count(t *testing.T) {
 	t.Parallel()
 
-	mq := MapQueue[int, testValue]{}
+	mq := MapQueue[int, *testValue]{}
 
 	if c := mq.Count(); c != 0 {
 		t.Errorf("should be empty")
@@ -50,11 +50,11 @@ func TestQueue_Count(t *testing.T) {
 func TestQueue_PopDefault(t *testing.T) {
 	t.Parallel()
 
-	mq := MapQueue[int, testValue]{}
+	mq := MapQueue[int, *testValue]{}
 
 	if v, ok := mq.Pop(); ok {
 		t.Error("should not return a value")
-	} else if v.value != "" {
+	} else if v != nil {
 		t.Errorf("should not return a value")
 	}
 }
@@ -62,7 +62,7 @@ func TestQueue_PopDefault(t *testing.T) {
 func TestQueue_PopValue(t *testing.T) {
 	t.Parallel()
 
-	mq := MapQueue[int, testValue]{}
+	mq := MapQueue[int, *testValue]{}
 
 	mq.Push(1, newTestValue("a"))
 	mq.Push(2, newTestValue("b"))
@@ -102,11 +102,11 @@ func TestQueue_PopValue(t *testing.T) {
 func TestQueue_RemoveDefault(t *testing.T) {
 	t.Parallel()
 
-	mq := MapQueue[int, testValue]{}
+	mq := MapQueue[int, *testValue]{}
 
 	if v, ok := mq.Remove(1); ok {
 		t.Error("should not return a value")
-	} else if v.value != "" {
+	} else if v != nil {
 		t.Errorf("should not return a value")
 	}
 }
@@ -114,7 +114,7 @@ func TestQueue_RemoveDefault(t *testing.T) {
 func TestQueue_RemoveValue(t *testing.T) {
 	t.Parallel()
 
-	mq := MapQueue[int, testValue]{}
+	mq := MapQueue[int, *testValue]{}
 
 	mq.Push(1, newTestValue("a"))
 	mq.Push(2, newTestValue("b"))
@@ -154,9 +154,9 @@ func TestQueue_RemoveValue(t *testing.T) {
 func TestQueue_IterateDirty(t *testing.T) {
 	t.Parallel()
 
-	mq := MapQueue[int, testValue]{}
+	mq := MapQueue[int, *testValue]{}
 
-	values := []testValue{
+	values := []*testValue{
 		newTestValueDirty("a"),
 		newTestValueDirty("b"),
 		newTestValueDirty("c")}
@@ -164,15 +164,11 @@ func TestQueue_IterateDirty(t *testing.T) {
 		mq.Push(k, v)
 	}
 
-	mq.MoveToFlushing()
+	result := mq.MoveToFlushing(func(tv *testValue) string { return tv.value })
 
-	result := []testValue{}
-	for v := range mq.IterateDirty() {
-		result = append(result, v)
-	}
-
-	if !slices.Equal(result, values) {
-		t.Errorf("incorrect result: %v, expected: %v", result, values)
+	want := []string{"a", "b", "c"}
+	if !slices.Equal(result, want) {
+		t.Errorf("incorrect result: %v, expected: %v", result, want)
 	}
 }
 
@@ -188,28 +184,18 @@ func TestQueue_MoveToClean(t *testing.T) {
 		b := newTestValueDirty("b")
 		c := newTestValueDirty("c")
 
-		mq.Push(1, &a)
-		mq.Push(2, &b)
-		mq.Push(3, &c)
+		mq.Push(1, a)
+		mq.Push(2, b)
+		mq.Push(3, c)
 
-		mq.MoveToFlushing()
+		result := mq.MoveToFlushing(func(tv *testValue) string { return tv.value })
 
-		want := []*testValue{&a, &b, &c}
-		result := make([]*testValue, 0, len(want))
-		for i := range mq.IterateDirty() {
-			result = append(result, i)
-		}
-
+		want := []string{a.value, b.value, c.value}
 		if !slices.Equal(result, want) {
 			t.Errorf("incorrect result: %v, expected: %v", result, want)
 		}
 
-		mq.MoveToClean()
-
-		result = make([]*testValue, 0, len(want))
-		for i := range mq.IterateDirty() {
-			result = append(result, i)
-		}
+		result = mq.MoveToFlushing(func(tv *testValue) string { return tv.value })
 
 		if l := len(result); l != 0 {
 			t.Errorf("incorrect result: %v, expected: %v", l, 0)
@@ -240,17 +226,18 @@ type testValue struct {
 	dirty bool
 }
 
-func newTestValue(v string) testValue {
-	return testValue{
+func newTestValue(v string) *testValue {
+	return &testValue{
 		value: v,
 	}
 }
 
-func newTestValueDirty(v string) testValue {
-	return testValue{
+func newTestValueDirty(v string) *testValue {
+	return &testValue{
 		value: v,
 		dirty: true,
 	}
 }
 
-func (tv testValue) Dirty() bool { return tv.dirty }
+func (tv *testValue) Clean()      { tv.dirty = false }
+func (tv *testValue) Dirty() bool { return tv.dirty }
