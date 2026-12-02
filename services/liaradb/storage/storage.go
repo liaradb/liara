@@ -2,8 +2,6 @@ package storage
 
 import (
 	"context"
-	"errors"
-	"path"
 
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/link"
@@ -23,7 +21,7 @@ type Storage struct {
 	flushReqs  async.CommandHandler[struct{}]
 	returns    chan *Buffer
 	max        int
-	highWater  highWater
+	files      map[link.FileName]*File
 }
 
 func New(fs filecache.FileSystem, max int, bs int16, dir string) *Storage {
@@ -37,7 +35,7 @@ func New(fs filecache.FileSystem, max int, bs int16, dir string) *Storage {
 		returns:    make(chan *Buffer, max),
 		pinned:     make(map[link.FileBlockID]*Buffer, max),
 		max:        max,
-		highWater:  newHighWater(),
+		files:      make(map[link.FileName]*File),
 	}
 }
 
@@ -79,8 +77,12 @@ func (s *Storage) run(ctx context.Context) {
 }
 
 func (s *Storage) requestBuffer(r *bufferRequest) {
-	fbid, next := r.Value().getBufferID(s)
-	r.Reply(s.getBuffer(r.Context(), fbid, next))
+	fbid, next, err := r.Value().getBufferID(s)
+	if err != nil {
+		r.Reply(nil, err)
+	} else {
+		r.Reply(s.getBuffer(r.Context(), fbid, next))
+	}
 }
 
 func (s *Storage) getBuffer(ctx context.Context, fbid link.FileBlockID, next bool) (*Buffer, error) {
@@ -182,13 +184,7 @@ func (s *Storage) unpinAfterRelease(b *Buffer) bool {
 }
 
 func (s *Storage) getHighWater(r *async.Request[link.FileName, link.BlockID]) {
-	fn := r.Value()
-	if _, err := s.openHighwater(fn); err != nil {
-		r.Reply(0, err)
-		return
-	}
-
-	r.Reply(s.highWater.highBlockID(fn), nil)
+	r.Reply(s.highWater(r.Value()))
 }
 
 // This is currently only called by a ticker.
@@ -306,19 +302,35 @@ func (s *Storage) release(b *Buffer) {
 }
 
 // TODO: This should be private
-func (s *Storage) OpenFile(fbid link.FileBlockID) (filecache.File, error) {
-	return s.openHighwater(fbid.FileName())
-}
+func (s *Storage) OpenFile(fn link.FileName) (*File, error) {
+	f, ok := s.files[fn]
+	if ok {
+		return f, nil
+	}
 
-func (s *Storage) openHighwater(fn link.FileName) (filecache.File, error) {
-	f, err := s.fs.OpenFile(path.Join(s.dir, fn.String()))
+	f, err := openFile(s.fs, s.dir, fn, s.bufferSize)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := s.highWater.init(fn, f, s.bufferSize); err != nil {
-		return nil, errors.Join(err, f.Close())
+	s.files[fn] = f
+	return f, nil
+}
+
+func (s *Storage) highWater(fn link.FileName) (link.BlockID, error) {
+	f, err := s.OpenFile(fn)
+	if err != nil {
+		return 0, err
 	}
 
-	return f, nil
+	return f.HighWater(), nil
+}
+
+func (s *Storage) nextBlockID(fn link.FileName) (link.BlockID, error) {
+	f, err := s.OpenFile(fn)
+	if err != nil {
+		return 0, err
+	}
+
+	return f.NextBlockID(), nil
 }

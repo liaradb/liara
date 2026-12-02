@@ -27,7 +27,7 @@ func (fb *FlushBuffer) copy(id link.FileBlockID, data []byte) {
 }
 
 func (fb *FlushBuffer) Flush() error {
-	w, err := fb.s.OpenFile(fb.id)
+	w, err := fb.s.OpenFile(fb.id.FileName())
 	if err != nil {
 		return err
 	}

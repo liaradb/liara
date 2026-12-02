@@ -120,7 +120,7 @@ func (b *Buffer) clearOrLoad(next bool) error {
 		return nil
 	}
 
-	r, err := b.s.OpenFile(b.fileBlockID)
+	r, err := b.s.OpenFile(b.fileBlockID.FileName())
 	if err != nil {
 		return err
 	}
@@ -169,7 +169,7 @@ func (b *Buffer) flushIfDirty() error {
 }
 
 func (b *Buffer) flush() error {
-	w, err := b.s.OpenFile(b.oldFBID)
+	w, err := b.s.OpenFile(b.oldFBID.FileName())
 	if err != nil {
 		return err
 	}
