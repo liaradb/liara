@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"path"
-	"sync"
 
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/link"
@@ -24,8 +23,7 @@ type Storage struct {
 	flushReqs  async.CommandHandler[struct{}]
 	returns    chan *Buffer
 	max        int
-	highWater  map[link.FileName]link.BlockID
-	hwMux      sync.RWMutex
+	highWater  highWater
 }
 
 func New(fs filecache.FileSystem, max int, bs int16, dir string) *Storage {
@@ -39,12 +37,11 @@ func New(fs filecache.FileSystem, max int, bs int16, dir string) *Storage {
 		returns:    make(chan *Buffer, max),
 		pinned:     make(map[link.FileBlockID]*Buffer, max),
 		max:        max,
-		highWater:  make(map[link.FileName]link.BlockID),
+		highWater:  newHighWater(),
 	}
 }
 
-func (s *Storage) BufferSize() int16 { return s.bufferSize }
-func (s *Storage) Dir() string       { return s.dir }
+func (s *Storage) Dir() string { return s.dir }
 
 func (s *Storage) CountPinned() int {
 	return len(s.pinned)
@@ -151,7 +148,7 @@ func (s *Storage) allocate() (*Buffer, bool) {
 		return nil, false
 	}
 
-	return newBuffer(s), true
+	return newBuffer(s, s.bufferSize), true
 }
 
 func (s *Storage) waitForRelease(ctx context.Context) (*Buffer, error) {
@@ -191,7 +188,7 @@ func (s *Storage) getHighWater(r *async.Request[link.FileName, link.FileBlockID]
 		return
 	}
 
-	r.Reply(s.highFileBlockID(fn), nil)
+	r.Reply(s.highWater.highFileBlockID(fn), nil)
 }
 
 // This is currently only called by a ticker.
@@ -319,45 +316,9 @@ func (s *Storage) openHighwater(fn link.FileName) (filecache.File, error) {
 		return nil, err
 	}
 
-	if err := s.initHighwater(fn, f); err != nil {
+	if err := s.highWater.init(fn, f, s.bufferSize); err != nil {
 		return nil, errors.Join(err, f.Close())
 	}
 
 	return f, nil
-}
-
-func (s *Storage) initHighwater(fn link.FileName, f filecache.File) error {
-	s.hwMux.Lock()
-	defer s.hwMux.Unlock()
-
-	if _, ok := s.highWater[fn]; ok {
-		return nil
-	}
-
-	stat, err := f.Stat()
-	if err != nil {
-		return err
-	}
-
-	size := stat.Size()
-	s.highWater[fn] = link.BlockID(size / int64(s.bufferSize))
-
-	return nil
-}
-
-func (s *Storage) highFileBlockID(fn link.FileName) link.FileBlockID {
-	s.hwMux.RLock()
-	defer s.hwMux.RUnlock()
-
-	return fn.FileBlockID(s.highWater[fn])
-}
-
-func (s *Storage) incrementHighFileBlockID(fn link.FileName) link.FileBlockID {
-	s.hwMux.Lock()
-	defer s.hwMux.Unlock()
-
-	hw := s.highWater[fn]
-	hw++
-	s.highWater[fn] = hw
-	return fn.FileBlockID(hw)
 }

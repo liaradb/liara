@@ -49,10 +49,6 @@ func testStorage(t *testing.T) {
 		t.Errorf("incorrect reads: %v, expected: %v", r, 1)
 	}
 
-	if s := b.Size(); s != 16 {
-		t.Errorf("incorrect size: %v, expected: %v", s, 16)
-	}
-
 	data := []byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}
 	b.Fill(data)
 

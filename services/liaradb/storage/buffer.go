@@ -19,9 +19,9 @@ type Buffer struct {
 	loader      func() error
 }
 
-func newBuffer(s *Storage) *Buffer {
+func newBuffer(s *Storage, bs int16) *Buffer {
 	return &Buffer{
-		data: make([]byte, s.BufferSize()),
+		data: make([]byte, bs),
 		s:    s,
 	}
 }
@@ -30,7 +30,6 @@ func (b *Buffer) FileBlockID() link.FileBlockID { return b.fileBlockID }
 func (b *Buffer) Dirty() bool                   { return b.status == BufferStatusDirty }
 func (b *Buffer) Pins() int                     { return b.pins }
 func (b *Buffer) Reads() uint                   { return b.reads }
-func (b *Buffer) Size() int16                   { return b.s.BufferSize() }
 func (b *Buffer) Raw() []byte                   { return b.data }
 func (b *Buffer) Status() BufferStatus          { return b.status }
 
