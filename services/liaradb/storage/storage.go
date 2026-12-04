@@ -11,38 +11,35 @@ import (
 
 // TODO: Verify pool is filled up to max
 type Storage struct {
-	bufferSize int16
-	fs         filecache.FileSystem
-	dir        string
-	pinned     map[link.FileBlockID]*Buffer
-	unpinned   queue.MapQueue[link.FileBlockID, *Buffer]
-	bufferReqs async.Handler[bufferQuery, *Buffer]
-	dirtyReqs  async.Handler[link.FileBlockID, dirtyResult]
-	highWReqs  async.Handler[link.FileName, link.BlockID]
-	flushReqs  async.CommandHandler[struct{}]
-	returns    chan *Buffer
-	max        int
-	files      map[link.FileName]*File
-}
-
-type dirtyResult struct {
-	buffer *Buffer
-	ok     bool
+	bufferSize  int16
+	fs          filecache.FileSystem
+	dir         string
+	pinned      map[link.FileBlockID]*Buffer
+	unpinned    queue.MapQueue[link.FileBlockID, *Buffer]
+	bufferReqs  async.Handler[bufferQuery, *Buffer]
+	dirtyReqs   async.Handler[link.FileBlockID, dirtyResult]
+	flushIDReqs async.Handler[struct{}, []link.FileBlockID]
+	highWReqs   async.Handler[link.FileName, link.BlockID]
+	flushReqs   async.CommandHandler[struct{}]
+	returns     chan *Buffer
+	max         int
+	files       map[link.FileName]*File
 }
 
 func New(fs filecache.FileSystem, max int, bs int16, dir string) *Storage {
 	return &Storage{
-		bufferSize: bs,
-		fs:         fs,
-		dir:        dir,
-		bufferReqs: make(chan *bufferRequest),
-		dirtyReqs:  make(async.Handler[link.FileBlockID, dirtyResult]),
-		highWReqs:  make(async.Handler[link.FileName, link.BlockID]),
-		flushReqs:  make(async.CommandHandler[struct{}]),
-		returns:    make(chan *Buffer, max),
-		pinned:     make(map[link.FileBlockID]*Buffer, max),
-		max:        max,
-		files:      make(map[link.FileName]*File),
+		bufferSize:  bs,
+		fs:          fs,
+		dir:         dir,
+		bufferReqs:  make(chan *bufferRequest),
+		dirtyReqs:   make(async.Handler[link.FileBlockID, dirtyResult]),
+		flushIDReqs: make(async.Handler[struct{}, []link.FileBlockID]),
+		highWReqs:   make(async.Handler[link.FileName, link.BlockID]),
+		flushReqs:   make(async.CommandHandler[struct{}]),
+		returns:     make(chan *Buffer, max),
+		pinned:      make(map[link.FileBlockID]*Buffer, max),
+		max:         max,
+		files:       make(map[link.FileName]*File),
 	}
 }
 
@@ -73,6 +70,8 @@ func (s *Storage) run(ctx context.Context) {
 			s.requestBuffer(r)
 		case r := <-s.dirtyReqs:
 			s.requestDirty(r)
+		case r := <-s.flushIDReqs:
+			s.getDirtyIDs(r)
 		case r := <-s.highWReqs:
 			s.getHighWater(r)
 		case r := <-s.flushReqs:
@@ -197,6 +196,10 @@ func (s *Storage) requestDirty(r *async.Request[link.FileBlockID, dirtyResult]) 
 	r.Reply(dirtyResult{b, ok}, nil)
 }
 
+func (s *Storage) getDirtyIDs(r *async.Request[struct{}, []link.FileBlockID]) {
+	r.Reply(s.unpinned.DirtyKeys(), nil)
+}
+
 func (s *Storage) getHighWater(r *async.Request[link.FileName, link.BlockID]) {
 	r.Reply(s.highWater(r.Value()))
 }
@@ -253,6 +256,10 @@ func (s *Storage) flushUnpinned(fbs []*FlushBuffer) error {
 		}
 	}
 	return nil
+}
+
+func (s *Storage) GetDirtyIDs(ctx context.Context) ([]link.FileBlockID, error) {
+	return s.flushIDReqs.Send(ctx, struct{}{})
 }
 
 func (s *Storage) Highwater(ctx context.Context, fn link.FileName) (link.BlockID, error) {

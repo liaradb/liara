@@ -123,3 +123,12 @@ func (mq *MapQueue[K, V]) MoveToFlushing[U any](p func(V) U) []U {
 	mq.dirty.Init()
 	return items
 }
+
+func (mq *MapQueue[K, V]) DirtyKeys() []K {
+	keys := make([]K, 0, mq.dirty.Len())
+	for e := mq.dirty.Front(); e != nil; e = e.Next() {
+		mt := e.Value.(mapTuple[K, V])
+		keys = append(keys, mt.key)
+	}
+	return keys
+}
