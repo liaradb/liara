@@ -193,6 +193,10 @@ func (s *Storage) unpinAfterRelease(b *Buffer) bool {
 
 func (s *Storage) requestDirty(r *async.Request[link.FileBlockID, dirtyResult]) {
 	b, ok := s.unpinned.RemoveDirty(r.Value())
+	if ok {
+		// Latch in this goroutine to prevent external writing
+		b.RLatch()
+	}
 	r.Reply(dirtyResult{b, ok}, nil)
 }
 
@@ -313,6 +317,7 @@ func (s *Storage) request(ctx context.Context, q bufferQuery) (*Buffer, error) {
 	})
 }
 
+// Gets a dirty unpinned Buffer, already latched for reading
 func (s *Storage) RequestDirty(ctx context.Context, fbid link.FileBlockID) (*Buffer, bool, error) {
 	if s.dirtyReqs == nil {
 		return nil, false, ErrNotInitialized
