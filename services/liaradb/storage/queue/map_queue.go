@@ -91,6 +91,19 @@ func (mq *MapQueue[K, V]) Remove(k K) (V, bool) {
 	}
 }
 
+func (mq *MapQueue[K, V]) RemoveDirty(k K) (V, bool) {
+	e, ok := mq.hash[k]
+	if !ok || !e.Dirty() {
+		return mq.zero()
+	}
+
+	t, ok := mq.dirty.Remove(e.dirty).(mapTuple[K, V])
+	if ok {
+		delete(mq.hash, t.key)
+	}
+	return t.value, ok
+}
+
 func (mq *MapQueue[K, V]) zero() (V, bool) {
 	var v V
 	return v, false

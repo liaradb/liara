@@ -17,11 +17,17 @@ type Storage struct {
 	pinned     map[link.FileBlockID]*Buffer
 	unpinned   queue.MapQueue[link.FileBlockID, *Buffer]
 	bufferReqs async.Handler[bufferQuery, *Buffer]
+	dirtyReqs  async.Handler[link.FileBlockID, dirtyResult]
 	highWReqs  async.Handler[link.FileName, link.BlockID]
 	flushReqs  async.CommandHandler[struct{}]
 	returns    chan *Buffer
 	max        int
 	files      map[link.FileName]*File
+}
+
+type dirtyResult struct {
+	buffer *Buffer
+	ok     bool
 }
 
 func New(fs filecache.FileSystem, max int, bs int16, dir string) *Storage {
@@ -30,6 +36,7 @@ func New(fs filecache.FileSystem, max int, bs int16, dir string) *Storage {
 		fs:         fs,
 		dir:        dir,
 		bufferReqs: make(chan *bufferRequest),
+		dirtyReqs:  make(async.Handler[link.FileBlockID, dirtyResult]),
 		highWReqs:  make(async.Handler[link.FileName, link.BlockID]),
 		flushReqs:  make(async.CommandHandler[struct{}]),
 		returns:    make(chan *Buffer, max),
@@ -64,6 +71,8 @@ func (s *Storage) run(ctx context.Context) {
 		select {
 		case r := <-s.bufferReqs:
 			s.requestBuffer(r)
+		case r := <-s.dirtyReqs:
+			s.requestDirty(r)
 		case r := <-s.highWReqs:
 			s.getHighWater(r)
 		case r := <-s.flushReqs:
@@ -183,6 +192,11 @@ func (s *Storage) unpinAfterRelease(b *Buffer) bool {
 	return false
 }
 
+func (s *Storage) requestDirty(r *async.Request[link.FileBlockID, dirtyResult]) {
+	b, ok := s.unpinned.RemoveDirty(r.Value())
+	r.Reply(dirtyResult{b, ok}, nil)
+}
+
 func (s *Storage) getHighWater(r *async.Request[link.FileName, link.BlockID]) {
 	r.Reply(s.highWater(r.Value()))
 }
@@ -290,6 +304,20 @@ func (s *Storage) request(ctx context.Context, q bufferQuery) (*Buffer, error) {
 			b.Release()
 		}
 	})
+}
+
+func (s *Storage) RequestDirty(ctx context.Context, fbid link.FileBlockID) (*Buffer, bool, error) {
+	if s.dirtyReqs == nil {
+		return nil, false, ErrNotInitialized
+	}
+
+	r, err := s.dirtyReqs.SendOrCancel(ctx, fbid, func(r dirtyResult, err error) {
+		if err == nil && r.ok {
+			r.buffer.Release()
+		}
+	})
+
+	return r.buffer, r.ok, err
 }
 
 // External thread
