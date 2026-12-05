@@ -1,6 +1,7 @@
 package queue
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -147,6 +148,64 @@ func TestQueue_RemoveValue(t *testing.T) {
 
 	if _, ok := mq.Remove(3); ok {
 		t.Error("should have been removed")
+	}
+}
+
+func TestMapQueue_RemoveDirty(t *testing.T) {
+	t.Parallel()
+
+	mq := MapQueue[int, *testValue]{}
+
+	a := newTestValue("a")
+	b := newTestValueDirty("b")
+
+	mq.Push(1, a)
+	mq.Push(2, b)
+
+	if _, ok := mq.RemoveDirty(0); ok {
+		t.Error("should not return value")
+	}
+
+	if _, ok := mq.RemoveDirty(1); ok {
+		t.Error("should not return value")
+	}
+
+	if v, ok := mq.RemoveDirty(2); !ok {
+		t.Error("should return value")
+	} else if v != b {
+		t.Errorf("incorrect value: %v, expected: %v", v, b)
+	}
+}
+
+func TestMapQueue_DirtyKeys(t *testing.T) {
+	t.Parallel()
+
+	mq := MapQueue[int, *testValue]{}
+
+	if ks, want := mq.DirtyKeys(), []int{}; !slices.Equal(ks, want) {
+		t.Errorf("incorrect dirty keys: %v, expected: %v", ks, want)
+	}
+
+	mq.Push(1, newTestValue("a"))
+	mq.Push(2, newTestValue("b"))
+
+	if ks, want := mq.DirtyKeys(), []int{}; !slices.Equal(ks, want) {
+		t.Errorf("incorrect dirty keys: %v, expected: %v", ks, want)
+	}
+
+	mq.Push(3, newTestValueDirty("c"))
+	mq.Push(4, newTestValueDirty("d"))
+	mq.Push(5, newTestValueDirty("e"))
+
+	if ks, want := mq.DirtyKeys(), []int{3, 4, 5}; !slices.Equal(ks, want) {
+		t.Errorf("incorrect dirty keys: %v, expected: %v", ks, want)
+	}
+
+	mq.Push(5, newTestValue("f"))
+	mq.Push(6, newTestValue("g"))
+
+	if ks, want := mq.DirtyKeys(), []int{3, 4, 5}; !slices.Equal(ks, want) {
+		t.Errorf("incorrect dirty keys: %v, expected: %v", ks, want)
 	}
 }
 

@@ -6,7 +6,7 @@ import (
 
 type MapQueue[K comparable, V Value] struct {
 	hash  map[K]*hashItem
-	list  list.List
+	clean list.List
 	dirty list.List
 }
 
@@ -27,7 +27,7 @@ type Value interface {
 }
 
 func (mq *MapQueue[K, V]) Count() int {
-	return mq.list.Len() + mq.dirty.Len()
+	return mq.clean.Len() + mq.dirty.Len()
 }
 
 func (mq *MapQueue[K, V]) Push(k K, v V) {
@@ -38,18 +38,18 @@ func (mq *MapQueue[K, V]) Push(k K, v V) {
 	if v.Dirty() {
 		i.dirty = mq.dirty.PushBack(mapTuple[K, V]{k, v})
 	} else {
-		i.clean = mq.list.PushBack(mapTuple[K, V]{k, v})
+		i.clean = mq.clean.PushBack(mapTuple[K, V]{k, v})
 	}
 	mq.hash[k] = &i
 }
 
 func (mq *MapQueue[K, V]) Pop() (V, bool) {
-	f := mq.list.Front()
+	f := mq.clean.Front()
 	if f == nil {
 		return mq.popDirty()
 	}
 
-	t, ok := mq.list.Remove(f).(mapTuple[K, V])
+	t, ok := mq.clean.Remove(f).(mapTuple[K, V])
 	if ok {
 		delete(mq.hash, t.key)
 	}
@@ -82,7 +82,7 @@ func (mq *MapQueue[K, V]) Remove(k K) (V, bool) {
 		}
 		return t.value, ok
 	} else {
-		t, ok := mq.list.Remove(e.clean).(mapTuple[K, V])
+		t, ok := mq.clean.Remove(e.clean).(mapTuple[K, V])
 		if ok {
 			delete(mq.hash, t.key)
 		}
