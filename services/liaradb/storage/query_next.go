@@ -12,7 +12,7 @@ func newQueryNext(fn link.FileName) bufferQuery {
 	}
 }
 
-func (q queryNext) getBufferID(s *Storage) (link.FileBlockID, bool, error) {
+func (q queryNext) getBufferID(s *bufferPool) (link.FileBlockID, bool, error) {
 	bid, err := s.nextBlockID(q.fileName)
 	if err != nil {
 		return link.FileBlockID{}, true, err

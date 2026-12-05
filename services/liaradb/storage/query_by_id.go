@@ -12,6 +12,6 @@ func newQueryByID(fbid link.FileBlockID) bufferQuery {
 	}
 }
 
-func (q queryByID) getBufferID(*Storage) (link.FileBlockID, bool, error) {
+func (q queryByID) getBufferID(*bufferPool) (link.FileBlockID, bool, error) {
 	return q.fbid, false, nil
 }

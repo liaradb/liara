@@ -12,14 +12,14 @@ type Buffer struct {
 	oldFBID     link.FileBlockID
 	data        []byte
 	status      BufferStatus
-	s           *Storage
+	s           *bufferPool
 	pins        int
 	reads       uint
 	mux         sync.RWMutex
 	loader      func() error
 }
 
-func newBuffer(s *Storage, bs int16) *Buffer {
+func newBuffer(s *bufferPool, bs int16) *Buffer {
 	return &Buffer{
 		data: make([]byte, bs),
 		s:    s,

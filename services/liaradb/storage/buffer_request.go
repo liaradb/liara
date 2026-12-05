@@ -8,5 +8,5 @@ import (
 type bufferRequest = async.Request[bufferQuery, *Buffer]
 
 type bufferQuery interface {
-	getBufferID(*Storage) (link.FileBlockID, bool, error)
+	getBufferID(*bufferPool) (link.FileBlockID, bool, error)
 }

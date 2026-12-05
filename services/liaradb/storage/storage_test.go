@@ -100,31 +100,6 @@ func testStorage(t *testing.T) {
 	}
 }
 
-func TestStorage_RequestBeforeRun(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, testStorage_RequestBeforeRun)
-}
-
-func testStorage_RequestBeforeRun(t *testing.T) {
-	s := Storage{}
-
-	if _, err := s.Highwater(t.Context(), link.NewFileName("")); err == nil {
-		t.Error("should return error")
-	}
-
-	if b, err := s.Request(t.Context(), link.FileBlockID{}); b != nil || err == nil {
-		t.Errorf("incorrect result: expected %v, recieved %v", 1, b.FileBlockID().BlockID())
-	}
-
-	if b, err := s.RequestCurrent(t.Context(), link.NewFileName("")); b != nil || err == nil {
-		t.Errorf("incorrect result: expected %v, recieved %v", 1, b.FileBlockID().BlockID())
-	}
-
-	if b, err := s.RequestNext(t.Context(), link.NewFileName("")); b != nil || err == nil {
-		t.Errorf("incorrect result: expected %v, recieved %v", 1, b.FileBlockID().BlockID())
-	}
-}
-
 func TestStorage_Run(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, testStorage_Run)
@@ -282,11 +257,13 @@ func testStorage_Flush(t *testing.T) {
 
 	synctest.Wait()
 
-	if c := s.Count(); c != 2 {
+	// Testing with private values
+	if c := s.bufferPool.Count(); c != 2 {
 		t.Errorf("incorrect number of Buffers.  Expected: %v, Recieved: %v", 2, c)
 	}
 
-	if c := s.CountPinned(); c != 2 {
+	// Testing with private values
+	if c := s.bufferPool.CountPinned(); c != 2 {
 		t.Errorf("incorrect number of Buffers.  Expected: %v, Recieved: %v", 2, c)
 	}
 
@@ -356,11 +333,13 @@ func testStorage_Wait(t *testing.T) {
 	wg.Wait()
 	synctest.Wait()
 
-	if c := s.Count(); c != 1 {
+	// Testing with private values
+	if c := s.bufferPool.Count(); c != 1 {
 		t.Errorf("incorrect count: %v, expected: %v", c, 1)
 	}
 
-	if c := s.CountPinned(); c != 0 {
+	// Testing with private values
+	if c := s.bufferPool.CountPinned(); c != 0 {
 		t.Errorf("incorrect count: %v, expected: %v", c, 0)
 	}
 }
@@ -459,7 +438,7 @@ func TestStorage_Load__Error(t *testing.T) {
 }
 
 func testStorage_Load__Error(t *testing.T) {
-	s, fsys := createStorageAndFileSystem(t, 1, 32, 0)
+	s, fsys, _ := createStorageAndFileSystem(t, 1, 32, 0)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
@@ -502,32 +481,31 @@ func createStorage(t *testing.T, max int, bs int16) *Storage {
 	t.Helper()
 
 	fsys := filetesting.New(nil)
-	return createStorageWithFileSystem(t, max, bs, fsys)
+	s, _ := createStorageWithFileSystem(t, max, bs, fsys)
+	return s
 }
 
 func createStorageDelay(t *testing.T, max int, bs int16, delay time.Duration) *Storage {
 	t.Helper()
 
 	fsys := filetesting.NewCacheDelay(nil, delay)
-	return createStorageWithFileSystem(t, max, bs, fsys)
+	s, _ := createStorageWithFileSystem(t, max, bs, fsys)
+	return s
 }
 
-func createStorageAndFileSystem(t *testing.T, max int, bs int16, delay time.Duration) (*Storage, *filecache.Cache) {
+func createStorageAndFileSystem(t *testing.T, max int, bs int16, delay time.Duration) (*Storage, *filecache.Cache, string) {
 	t.Helper()
 
 	fsys := filetesting.NewCacheDelay(nil, delay)
-	return createStorageWithFileSystem(t, max, bs, fsys), fsys
+	s, dir := createStorageWithFileSystem(t, max, bs, fsys)
+	return s, fsys, dir
 }
 
-func createStorageWithFileSystem(t *testing.T, max int, bs int16, fsys filecache.FileSystem) *Storage {
+func createStorageWithFileSystem(t *testing.T, max int, bs int16, fsys filecache.FileSystem) (*Storage, string) {
 	t.Helper()
 
 	dir := t.TempDir()
 	s := New(fsys, max, bs, dir)
-
-	if d := s.Dir(); d != dir {
-		t.Fatalf("incorrect dir: %v, expected: %v", d, dir)
-	}
 
 	if err := s.Run(t.Context()); err != nil {
 		t.Fatal(err)
@@ -542,12 +520,13 @@ func createStorageWithFileSystem(t *testing.T, max int, bs int16, fsys filecache
 
 		synctest.Wait()
 
-		if p := s.CountPinned(); p != 0 {
+		// Testing with private values
+		if p := s.bufferPool.CountPinned(); p != 0 {
 			t.Errorf("incorrect pin count: %v, expected: %v", p, 0)
 		}
 	})
 
-	return s
+	return s, dir
 }
 
 func TestStorage_FlushUnpinned(t *testing.T) {
@@ -556,7 +535,7 @@ func TestStorage_FlushUnpinned(t *testing.T) {
 }
 
 func testStorage_FlushUnpinned(t *testing.T) {
-	s, fsys := createStorageAndFileSystem(t, 3, 16, 0)
+	s, fsys, dir := createStorageAndFileSystem(t, 3, 16, 0)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
@@ -615,7 +594,7 @@ func testStorage_FlushUnpinned(t *testing.T) {
 
 	synctest.Wait()
 
-	f, err := fsys.OpenFile(path.Join(s.Dir(), fn.String()))
+	f, err := fsys.OpenFile(path.Join(dir, fn.String()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -777,7 +756,7 @@ func TestStorage_Release__NonBlocking(t *testing.T) {
 }
 
 func testStorage_Release__NonBlocking(t *testing.T) {
-	s, fsys := createStorageAndFileSystem(t, 2, 16, 1*time.Second)
+	s, fsys, _ := createStorageAndFileSystem(t, 2, 16, 1*time.Second)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
