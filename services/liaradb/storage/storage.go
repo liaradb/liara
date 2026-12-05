@@ -17,10 +17,9 @@ type Storage struct {
 	pinned      map[link.FileBlockID]*Buffer
 	unpinned    queue.MapQueue[link.FileBlockID, *Buffer]
 	bufferReqs  async.Handler[bufferQuery, *Buffer]
-	dirtyReqs   async.Handler[link.FileBlockID, dirtyResult]
-	flushIDReqs async.Handler[struct{}, []link.FileBlockID]
+	dirtyBfReqs async.Handler[link.FileBlockID, dirtyResult]
+	dirtyIDReqs async.Handler[struct{}, []link.FileBlockID]
 	highWReqs   async.Handler[link.FileName, link.BlockID]
-	flushReqs   async.CommandHandler[struct{}]
 	returns     chan *Buffer
 	max         int
 	files       map[link.FileName]*File
@@ -32,10 +31,9 @@ func New(fs filecache.FileSystem, max int, bs int16, dir string) *Storage {
 		fs:          fs,
 		dir:         dir,
 		bufferReqs:  make(chan *bufferRequest),
-		dirtyReqs:   make(async.Handler[link.FileBlockID, dirtyResult]),
-		flushIDReqs: make(async.Handler[struct{}, []link.FileBlockID]),
+		dirtyBfReqs: make(async.Handler[link.FileBlockID, dirtyResult]),
+		dirtyIDReqs: make(async.Handler[struct{}, []link.FileBlockID]),
 		highWReqs:   make(async.Handler[link.FileName, link.BlockID]),
-		flushReqs:   make(async.CommandHandler[struct{}]),
 		returns:     make(chan *Buffer, max),
 		pinned:      make(map[link.FileBlockID]*Buffer, max),
 		max:         max,
@@ -68,14 +66,12 @@ func (s *Storage) run(ctx context.Context) {
 		select {
 		case r := <-s.bufferReqs:
 			s.requestBuffer(r)
-		case r := <-s.dirtyReqs:
+		case r := <-s.dirtyBfReqs:
 			s.requestDirty(r)
-		case r := <-s.flushIDReqs:
+		case r := <-s.dirtyIDReqs:
 			s.getDirtyIDs(r)
 		case r := <-s.highWReqs:
 			s.getHighWater(r)
-		case r := <-s.flushReqs:
-			s.flush(r)
 		case b := <-s.returns:
 			s.returnBuffer(b)
 		case <-ctx.Done():
@@ -194,6 +190,8 @@ func (s *Storage) unpinAfterRelease(b *Buffer) bool {
 func (s *Storage) requestDirty(r *async.Request[link.FileBlockID, dirtyResult]) {
 	b, ok := s.unpinned.RemoveDirty(r.Value())
 	if ok {
+		b.pin()
+		s.pinned[b.FileBlockID()] = b
 		// Latch in this goroutine to prevent external writing
 		b.RLatch()
 	}
@@ -201,6 +199,7 @@ func (s *Storage) requestDirty(r *async.Request[link.FileBlockID, dirtyResult]) 
 }
 
 func (s *Storage) getDirtyIDs(r *async.Request[struct{}, []link.FileBlockID]) {
+	s.drainReturns()
 	r.Reply(s.unpinned.DirtyKeys(), nil)
 }
 
@@ -211,22 +210,31 @@ func (s *Storage) getHighWater(r *async.Request[link.FileName, link.BlockID]) {
 // This is currently only called by a ticker.
 // It is synchronous.
 func (s *Storage) FlushUnpinned(ctx context.Context) error {
-	return s.flushReqs.Send(ctx, struct{}{})
+	fbids, err := s.GetDirtyIDs(ctx)
+	if err != nil {
+		return err
+	}
+
+	for _, fbid := range fbids {
+		if ok, err := s.flushUnpinnedBuffer(ctx, fbid); err != nil {
+			return err
+		} else if !ok {
+			continue
+		}
+	}
+
+	return nil
 }
 
-func (s *Storage) flush(r *async.Command[struct{}]) {
-	s.drainReturns()
+func (s *Storage) flushUnpinnedBuffer(ctx context.Context, fbid link.FileBlockID) (bool, error) {
+	b, ok, err := s.RequestDirty(ctx, fbid)
+	if !ok || err != nil {
+		return ok, err
+	}
 
-	// TODO: Flush without making copies of Buffers
-	fbs := s.unpinned.MoveToFlushing(func(b *Buffer) *FlushBuffer {
-		fb := newFlushBuffer(s, int(s.bufferSize))
-		fb.copy(b.FileBlockID(), b.Raw())
-		return fb
-	})
+	defer b.Release()
 
-	go func() {
-		r.Reply(s.flushUnpinned(fbs))
-	}()
+	return true, b.flush()
 }
 
 func (s *Storage) drainReturns() {
@@ -252,20 +260,13 @@ func (s *Storage) moveToUnpinned(b *Buffer) {
 	s.unpinned.Push(b.FileBlockID(), b)
 }
 
-func (s *Storage) flushUnpinned(fbs []*FlushBuffer) error {
-	for _, fb := range fbs {
-		// TODO: Fsync after instead of per Buffer
-		if err := fb.Flush(); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
+// TODO: This should be private
+// External thread
 func (s *Storage) GetDirtyIDs(ctx context.Context) ([]link.FileBlockID, error) {
-	return s.flushIDReqs.Send(ctx, struct{}{})
+	return s.dirtyIDReqs.Send(ctx, struct{}{})
 }
 
+// External thread
 func (s *Storage) Highwater(ctx context.Context, fn link.FileName) (link.BlockID, error) {
 	if s.highWReqs == nil {
 		return 0, ErrNotInitialized
@@ -317,13 +318,15 @@ func (s *Storage) request(ctx context.Context, q bufferQuery) (*Buffer, error) {
 	})
 }
 
+// TODO: This should be private
+// External thread
 // Gets a dirty unpinned Buffer, already latched for reading
 func (s *Storage) RequestDirty(ctx context.Context, fbid link.FileBlockID) (*Buffer, bool, error) {
-	if s.dirtyReqs == nil {
+	if s.dirtyBfReqs == nil {
 		return nil, false, ErrNotInitialized
 	}
 
-	r, err := s.dirtyReqs.SendOrCancel(ctx, fbid, func(r dirtyResult, err error) {
+	r, err := s.dirtyBfReqs.SendOrCancel(ctx, fbid, func(r dirtyResult, err error) {
 		if err == nil && r.ok {
 			r.buffer.Release()
 		}

@@ -24,7 +24,6 @@ func (i hashItem) Dirty() bool { return i.dirty != nil }
 
 type Value interface {
 	Dirty() bool
-	Clean()
 }
 
 func (mq *MapQueue[K, V]) Count() int {
@@ -107,21 +106,6 @@ func (mq *MapQueue[K, V]) RemoveDirty(k K) (V, bool) {
 func (mq *MapQueue[K, V]) zero() (V, bool) {
 	var v V
 	return v, false
-}
-
-func (mq *MapQueue[K, V]) MoveToFlushing[U any](p func(V) U) []U {
-	items := make([]U, 0, mq.dirty.Len())
-	for e := mq.dirty.Front(); e != nil; e = e.Next() {
-		mt := e.Value.(mapTuple[K, V])
-		items = append(items, p(mt.value))
-
-		mt.value.Clean()
-		hi := mq.hash[mt.key]
-		hi.dirty = nil
-		hi.clean = mq.list.PushBack(mt)
-	}
-	mq.dirty.Init()
-	return items
 }
 
 func (mq *MapQueue[K, V]) DirtyKeys() []K {

@@ -1,7 +1,6 @@
 package queue
 
 import (
-	"slices"
 	"testing"
 )
 
@@ -149,76 +148,6 @@ func TestQueue_RemoveValue(t *testing.T) {
 	if _, ok := mq.Remove(3); ok {
 		t.Error("should have been removed")
 	}
-}
-
-func TestQueue_IterateDirty(t *testing.T) {
-	t.Parallel()
-
-	mq := MapQueue[int, *testValue]{}
-
-	values := []*testValue{
-		newTestValueDirty("a"),
-		newTestValueDirty("b"),
-		newTestValueDirty("c")}
-	for k, v := range values {
-		mq.Push(k, v)
-	}
-
-	result := mq.MoveToFlushing(func(tv *testValue) string { return tv.value })
-
-	want := []string{"a", "b", "c"}
-	if !slices.Equal(result, want) {
-		t.Errorf("incorrect result: %v, expected: %v", result, want)
-	}
-}
-
-func TestQueue_MoveToClean(t *testing.T) {
-	t.Parallel()
-
-	t.Run("should move", func(t *testing.T) {
-		t.Parallel()
-
-		mq := MapQueue[int, *testValue]{}
-
-		a := newTestValueDirty("a")
-		b := newTestValueDirty("b")
-		c := newTestValueDirty("c")
-
-		mq.Push(1, a)
-		mq.Push(2, b)
-		mq.Push(3, c)
-
-		result := mq.MoveToFlushing(func(tv *testValue) string { return tv.value })
-
-		want := []string{a.value, b.value, c.value}
-		if !slices.Equal(result, want) {
-			t.Errorf("incorrect result: %v, expected: %v", result, want)
-		}
-
-		result = mq.MoveToFlushing(func(tv *testValue) string { return tv.value })
-
-		if l := len(result); l != 0 {
-			t.Errorf("incorrect result: %v, expected: %v", l, 0)
-		}
-
-		if a1, ok := mq.Pop(); !ok {
-			t.Fatal("should pop")
-		} else if a1.value != a.value {
-			t.Errorf("incorrect item: %v, expected: %v", a1, a)
-		}
-
-		if b1, ok := mq.Pop(); !ok {
-			t.Fatal("should pop")
-		} else if b1.value != b.value {
-			t.Errorf("incorrect item: %v, expected: %v", b1, b)
-		}
-
-		if c1, ok := mq.Pop(); !ok {
-			t.Fatal("should pop")
-		} else if c1.value != c.value {
-			t.Errorf("incorrect item: %v, expected: %v", c1, c)
-		}
-	})
 }
 
 type testValue struct {
