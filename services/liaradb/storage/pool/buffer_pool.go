@@ -257,7 +257,7 @@ func (bp *BufferPool) getDirtyIDs(r *async.Request[struct{}, []link.FileBlockID]
 }
 
 func (bp *BufferPool) getHighWater(r *async.Request[link.FileName, link.BlockID]) {
-	r.Reply(bp.highWater(r.Value()))
+	r.Reply(bp.HighWater(r.Value()))
 }
 
 func (bp *BufferPool) drainReturns() {
@@ -298,7 +298,7 @@ func (bp *BufferPool) openFile(fn link.FileName) (*File, error) {
 	return f, nil
 }
 
-func (bp *BufferPool) highWater(fn link.FileName) (link.BlockID, error) {
+func (bp *BufferPool) HighWater(fn link.FileName) (link.BlockID, error) {
 	f, err := bp.openFile(fn)
 	if err != nil {
 		return 0, err
@@ -307,7 +307,7 @@ func (bp *BufferPool) highWater(fn link.FileName) (link.BlockID, error) {
 	return f.HighWater(), nil
 }
 
-func (bp *BufferPool) nextBlockID(fn link.FileName) (link.BlockID, error) {
+func (bp *BufferPool) NextBlockID(fn link.FileName) (link.BlockID, error) {
 	f, err := bp.openFile(fn)
 	if err != nil {
 		return 0, err
