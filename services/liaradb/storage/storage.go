@@ -2,7 +2,6 @@ package storage
 
 import (
 	"context"
-	"iter"
 
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/link"
@@ -29,9 +28,13 @@ func New(fs filecache.FileSystem, max int, bs int16, dir string) *Storage {
 		highWReqs:   make(async.Handler[link.FileName, link.BlockID]),
 		returns:     make(chan *Buffer, max),
 	}
-	s.p = pool.New(fs, max, bs, dir, &s)
+	s.p = pool.New(fs, max, bs, dir, newReturnProcessor(&s))
 	return &s
 }
+
+// -----------------------
+// External thread methods
+// -----------------------
 
 func (s *Storage) Run(ctx context.Context) error {
 	if err := s.p.MkDir(); err != nil {
@@ -43,77 +46,23 @@ func (s *Storage) Run(ctx context.Context) error {
 	return nil
 }
 
-func (s *Storage) FlushUnpinned(ctx context.Context) error {
-	fbids, err := s.RequestDirtyIDs(ctx)
-	if err != nil {
-		return err
-	}
-
-	for _, fbid := range fbids {
-		if ok, err := s.flushUnpinnedBuffer(ctx, fbid); err != nil {
-			return err
-		} else if !ok {
-			continue
-		}
-	}
-
-	return nil
-}
-
-func (s *Storage) flushUnpinnedBuffer(ctx context.Context, fbid link.FileBlockID) (bool, error) {
-	b, ok, err := s.RequestDirtyBuffer(ctx, fbid)
-	if !ok || err != nil {
-		return ok, err
-	}
-
-	defer b.Release()
-	defer b.RUnlatch()
-
-	return true, b.Flush()
-}
-
 func (s *Storage) Highwater(ctx context.Context, fn link.FileName) (link.BlockID, error) {
-	return s.RequestHighwater(ctx, fn)
+	return s.highWReqs.Send(ctx, fn)
 }
 
 func (s *Storage) Request(ctx context.Context, fbid link.FileBlockID) (*Buffer, error) {
-	return s.RequestBuffer(ctx, pool.NewQueryByID(fbid))
+	return s.requestBuffer(ctx, pool.NewQueryByID(fbid))
 }
 
 func (s *Storage) RequestCurrent(ctx context.Context, fn link.FileName) (*Buffer, error) {
-	return s.RequestBuffer(ctx, pool.NewQueryCurrent(fn))
+	return s.requestBuffer(ctx, pool.NewQueryCurrent(fn))
 }
 
 func (s *Storage) RequestNext(ctx context.Context, fn link.FileName) (*Buffer, error) {
-	return s.RequestBuffer(ctx, pool.NewQueryNext(fn))
+	return s.requestBuffer(ctx, pool.NewQueryNext(fn))
 }
 
-// Buffer Pool Methods
-
-// External thread
-func (bp *Storage) RequestDirtyIDs(ctx context.Context) ([]link.FileBlockID, error) {
-	return bp.dirtyIDReqs.Send(ctx, struct{}{})
-}
-
-// External thread
-// Gets a dirty unpinned Buffer, already latched for reading
-func (bp *Storage) RequestDirtyBuffer(ctx context.Context, fbid link.FileBlockID) (*Buffer, bool, error) {
-	r, err := bp.dirtyBfReqs.SendOrCancel(ctx, fbid, func(r dirtyResult, err error) {
-		if err == nil && r.ok {
-			r.buffer.Release()
-		}
-	})
-
-	return r.buffer, r.ok, err
-}
-
-// External thread
-func (bp *Storage) RequestHighwater(ctx context.Context, fn link.FileName) (link.BlockID, error) {
-	return bp.highWReqs.Send(ctx, fn)
-}
-
-// External thread
-func (bp *Storage) RequestBuffer(ctx context.Context, q pool.BufferQuery) (*Buffer, error) {
+func (bp *Storage) requestBuffer(ctx context.Context, q pool.BufferQuery) (*Buffer, error) {
 	b, err := bp.bufferReqs.SendOrCancel(ctx, q, func(b *Buffer, err error) {
 		if err == nil {
 			// This will leak if we have a buffer, but the request is cancelled
@@ -139,6 +88,49 @@ func (bp *Storage) RequestBuffer(ctx context.Context, q pool.BufferQuery) (*Buff
 	return b, nil
 }
 
+func (s *Storage) FlushUnpinned(ctx context.Context) error {
+	fbids, err := s.requestDirtyIDs(ctx)
+	if err != nil {
+		return err
+	}
+
+	for _, fbid := range fbids {
+		if ok, err := s.flushUnpinnedBuffer(ctx, fbid); err != nil {
+			return err
+		} else if !ok {
+			continue
+		}
+	}
+
+	return nil
+}
+
+func (bp *Storage) requestDirtyIDs(ctx context.Context) ([]link.FileBlockID, error) {
+	return bp.dirtyIDReqs.Send(ctx, struct{}{})
+}
+
+func (s *Storage) flushUnpinnedBuffer(ctx context.Context, fbid link.FileBlockID) (bool, error) {
+	b, ok, err := s.requestDirtyAndLatch(ctx, fbid)
+	if !ok || err != nil {
+		return ok, err
+	}
+
+	defer b.Release()
+	defer b.RUnlatch()
+
+	return true, b.Flush()
+}
+
+func (bp *Storage) requestDirtyAndLatch(ctx context.Context, fbid link.FileBlockID) (*Buffer, bool, error) {
+	r, err := bp.dirtyBfReqs.SendOrCancel(ctx, fbid, func(r dirtyResult, err error) {
+		if err == nil && r.ok {
+			r.buffer.Release()
+		}
+	})
+
+	return r.buffer, r.ok, err
+}
+
 // -----------------------
 // Internal thread methods
 // -----------------------
@@ -151,9 +143,9 @@ func (bp *Storage) run(ctx context.Context) {
 	for {
 		select {
 		case r := <-bp.bufferReqs:
-			bp.requestBuffer(r)
+			bp.getBuffer(r)
 		case r := <-bp.dirtyBfReqs:
-			bp.requestDirtyAndLatch(r)
+			bp.getDirtyAndLatch(r)
 		case r := <-bp.dirtyIDReqs:
 			bp.getDirtyIDs(r)
 		case r := <-bp.highWReqs:
@@ -166,12 +158,12 @@ func (bp *Storage) run(ctx context.Context) {
 	}
 }
 
-func (bp *Storage) requestBuffer(r *async.Request[pool.BufferQuery, *Buffer]) {
+func (bp *Storage) getBuffer(r *async.Request[pool.BufferQuery, *Buffer]) {
 	r.Reply(bp.p.GetBuffer(r.Context(), r.Value()))
 }
 
-func (bp *Storage) requestDirtyAndLatch(r *async.Request[link.FileBlockID, dirtyResult]) {
-	b, ok := bp.p.RequestDirtyAndLatch(r.Value())
+func (bp *Storage) getDirtyAndLatch(r *async.Request[link.FileBlockID, dirtyResult]) {
+	b, ok := bp.p.GetDirtyAndLatch(r.Value())
 	r.Reply(dirtyResult{b, ok}, nil)
 }
 
@@ -186,32 +178,4 @@ func (bp *Storage) getHighWater(r *async.Request[link.FileName, link.BlockID]) {
 // Doesn't change FileBlockID
 func (bp *Storage) returnBuffer(b *Buffer) {
 	bp.p.ReturnBuffer(b)
-}
-
-func (bp *Storage) Drain() iter.Seq[*pool.Buffer] {
-	return func(yield func(*pool.Buffer) bool) {
-		for {
-			select {
-			case b := <-bp.returns:
-				if !yield(b) {
-					return
-				}
-			default:
-				return
-			}
-		}
-	}
-}
-
-func (bp *Storage) GetBuffer(ctx context.Context) (*pool.Buffer, error) {
-	select {
-	case b := <-bp.returns:
-		return b, nil
-	case <-ctx.Done():
-		return nil, context.Canceled
-	}
-}
-
-func (bp *Storage) Return(b *pool.Buffer) {
-	bp.returns <- b
 }

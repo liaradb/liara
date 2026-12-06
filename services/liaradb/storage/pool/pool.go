@@ -167,7 +167,7 @@ func (p *Pool) unpinAfterRelease(b *Buffer) bool {
 	return false
 }
 
-func (p *Pool) RequestDirtyAndLatch(fbid link.FileBlockID) (*Buffer, bool) {
+func (p *Pool) GetDirtyAndLatch(fbid link.FileBlockID) (*Buffer, bool) {
 	b, ok := p.unpinned.RemoveDirty(fbid)
 	if ok {
 		b.pin()
