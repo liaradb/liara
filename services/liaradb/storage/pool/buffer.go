@@ -112,7 +112,7 @@ func (b *Buffer) flushIfDirtyBeforeLoad() error {
 		return nil
 	}
 
-	return b.flush()
+	return b.Flush()
 }
 
 func (b *Buffer) clearOrLoad(next bool) error {
@@ -153,7 +153,7 @@ func (b *Buffer) read(r io.ReaderAt) error {
 	return nil
 }
 
-func (b *Buffer) flush() error {
+func (b *Buffer) Flush() error {
 	w, err := b.s.openFile(b.oldFBID.FileName())
 	if err != nil {
 		return err

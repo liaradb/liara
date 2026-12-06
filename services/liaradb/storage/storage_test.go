@@ -13,6 +13,7 @@ import (
 
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/pool"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 )
 
@@ -619,8 +620,8 @@ func testStorage_RequestCurrent_RequestNext(t *testing.T) {
 		}
 	}
 
-	if s := b1.Status(); s != BufferStatusLoaded {
-		t.Errorf("incorrect status: %v, expected: %v", s, BufferStatusLoaded)
+	if s := b1.Status(); s != pool.BufferStatusLoaded {
+		t.Errorf("incorrect status: %v, expected: %v", s, pool.BufferStatusLoaded)
 	}
 
 	b1.Release()
@@ -641,8 +642,8 @@ func testStorage_RequestCurrent_RequestNext(t *testing.T) {
 		}
 	}
 
-	if s := b2.Status(); s != BufferStatusLoaded {
-		t.Errorf("incorrect status: %v, expected: %v", s, BufferStatusLoaded)
+	if s := b2.Status(); s != pool.BufferStatusLoaded {
+		t.Errorf("incorrect status: %v, expected: %v", s, pool.BufferStatusLoaded)
 	}
 
 	b2.Release()

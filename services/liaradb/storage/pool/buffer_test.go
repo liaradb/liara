@@ -5,6 +5,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/liaradb/liaradb/storage/link"
 )
 
 func TestBuffer_Latch(t *testing.T) {
@@ -49,12 +51,12 @@ func testBuffer_Clone(t *testing.T) {
 	s := createStorage(t, 2, 16)
 	ctx := t.Context()
 
-	b0, err := s.RequestBuffer(ctx, testBufferQuery{})
+	b0, err := s.RequestBuffer(ctx, NewQueryByID(link.FileBlockID{}))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	b1, err := s.RequestBuffer(ctx, testBufferQuery{})
+	b1, err := s.RequestBuffer(ctx, NewQueryByID(link.FileBlockID{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +130,7 @@ func testNode_Clear(t *testing.T) {
 }
 
 func createBuffer(t *testing.T, s *BufferPool) *Buffer {
-	b, err := s.RequestBuffer(t.Context(), testBufferQuery{})
+	b, err := s.RequestBuffer(t.Context(), NewQueryByID(link.FileBlockID{}))
 	if err != nil {
 		t.Fatal(err)
 	}

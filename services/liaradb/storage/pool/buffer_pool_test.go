@@ -28,7 +28,7 @@ func testStorage(t *testing.T) {
 	fn := link.NewFileName("testfile")
 
 	fbid0 := fn.FileBlockID(1)
-	b, err := s.RequestBuffer(ctx, newQueryByID(fbid0))
+	b, err := s.RequestBuffer(ctx, NewQueryByID(fbid0))
 	if err != nil {
 		t.Error(err)
 	}
@@ -57,7 +57,7 @@ func testStorage(t *testing.T) {
 	}
 
 	fbid1 := fn.FileBlockID(2)
-	b0, err := s.RequestBuffer(ctx, newQueryByID(fbid1))
+	b0, err := s.RequestBuffer(ctx, NewQueryByID(fbid1))
 	if err != nil {
 		t.Error(err)
 	}
@@ -127,7 +127,7 @@ func testStorage_Run(t *testing.T) {
 	defer cancel2()
 
 	fn := link.NewFileName("testfile")
-	b, err := s.RequestBuffer(ctx2, newQueryByID(fn.FileBlockID(1)))
+	b, err := s.RequestBuffer(ctx2, NewQueryByID(fn.FileBlockID(1)))
 	if err != nil {
 		t.Error(err)
 	}
@@ -142,7 +142,7 @@ func testStorage_Run(t *testing.T) {
 
 	cancel()
 
-	if r, err := s.RequestBuffer(ctx2, newQueryByID(link.FileBlockID{})); r != nil || err == nil {
+	if r, err := s.RequestBuffer(ctx2, NewQueryByID(link.FileBlockID{})); r != nil || err == nil {
 		t.Errorf("incorrect result: expected %v, recieved %v", 0, r.FileBlockID().BlockID())
 	}
 }
@@ -159,7 +159,7 @@ func testStorage_Pinned(t *testing.T) {
 	fn := link.NewFileName("testfile")
 	fbid := fn.FileBlockID(0)
 
-	b, err := s.RequestBuffer(ctx, newQueryByID(fbid))
+	b, err := s.RequestBuffer(ctx, NewQueryByID(fbid))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +174,7 @@ func testStorage_Pinned(t *testing.T) {
 		t.Error("should be dirty")
 	}
 
-	b0, err := s.RequestBuffer(ctx, newQueryByID(fbid))
+	b0, err := s.RequestBuffer(ctx, NewQueryByID(fbid))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,7 +204,7 @@ func testStorage_Flush(t *testing.T) {
 	fbid2 := fn.FileBlockID(2)
 
 	// Request Buffer 0
-	b0, err := s.RequestBuffer(ctx, newQueryByID(fbid0))
+	b0, err := s.RequestBuffer(ctx, NewQueryByID(fbid0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +214,7 @@ func testStorage_Flush(t *testing.T) {
 	}
 
 	// Request Buffer 1
-	b1, err := s.RequestBuffer(ctx, newQueryByID(fbid1))
+	b1, err := s.RequestBuffer(ctx, NewQueryByID(fbid1))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +227,7 @@ func testStorage_Flush(t *testing.T) {
 	defer cancel()
 
 	// Request Buffer 2 - none available
-	_, err = s.RequestBuffer(ctx2, newQueryByID(fbid2))
+	_, err = s.RequestBuffer(ctx2, NewQueryByID(fbid2))
 	if err != context.Canceled {
 		t.Error("should be cancelled")
 	}
@@ -246,7 +246,7 @@ func testStorage_Flush(t *testing.T) {
 	defer cancel()
 
 	// Request Buffer 2 again - available
-	b2, err := s.RequestBuffer(ctx2, newQueryByID(fbid2))
+	b2, err := s.RequestBuffer(ctx2, NewQueryByID(fbid2))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -271,7 +271,7 @@ func testStorage_Flush(t *testing.T) {
 	b2.Release()
 
 	// Request Buffer 1 again
-	b1, err = s.RequestBuffer(ctx, newQueryByID(fbid1))
+	b1, err = s.RequestBuffer(ctx, NewQueryByID(fbid1))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -301,7 +301,7 @@ func testStorage_Wait(t *testing.T) {
 	wg := sync.WaitGroup{}
 
 	wg.Go(func() {
-		b, err := s.RequestBuffer(ctx, newQueryByID(fn.FileBlockID(0)))
+		b, err := s.RequestBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
 		if err != nil {
 			t.Error(err)
 			return
@@ -311,7 +311,7 @@ func testStorage_Wait(t *testing.T) {
 	})
 
 	wg.Go(func() {
-		b, err := s.RequestBuffer(ctx, newQueryByID(fn.FileBlockID(1)))
+		b, err := s.RequestBuffer(ctx, NewQueryByID(fn.FileBlockID(1)))
 		if err != nil {
 			t.Error(err)
 			return
@@ -321,7 +321,7 @@ func testStorage_Wait(t *testing.T) {
 	})
 
 	wg.Go(func() {
-		b, err := s.RequestBuffer(ctx, newQueryByID(fn.FileBlockID(2)))
+		b, err := s.RequestBuffer(ctx, NewQueryByID(fn.FileBlockID(2)))
 		if err != nil {
 			t.Error(err)
 			return
@@ -359,7 +359,7 @@ func testStorage_Wait__NoLeak(t *testing.T) {
 	wg := sync.WaitGroup{}
 
 	wg.Go(func() {
-		b, err := s.RequestBuffer(ctx, newQueryByID(fn.FileBlockID(0)))
+		b, err := s.RequestBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
 		if err != nil {
 
 			// Wait until file load is complete
@@ -394,7 +394,7 @@ func testStorage_Reads(t *testing.T) {
 	fbid1 := fn.FileBlockID(1)
 
 	// Request Buffer 0
-	b0, err := s.RequestBuffer(ctx, newQueryByID(fbid0))
+	b0, err := s.RequestBuffer(ctx, NewQueryByID(fbid0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -406,7 +406,7 @@ func testStorage_Reads(t *testing.T) {
 	b0.Release()
 
 	// Request Buffer 0 again
-	b0, err = s.RequestBuffer(ctx, newQueryByID(fbid0))
+	b0, err = s.RequestBuffer(ctx, NewQueryByID(fbid0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -418,7 +418,7 @@ func testStorage_Reads(t *testing.T) {
 	b0.Release()
 
 	// Request Buffer 1
-	b1, err := s.RequestBuffer(ctx, newQueryByID(fbid1))
+	b1, err := s.RequestBuffer(ctx, NewQueryByID(fbid1))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -449,7 +449,7 @@ func testStorage_Load__Error(t *testing.T) {
 	mfs.SetFail(true)
 
 	// Request Buffer 0
-	_, err := s.RequestBuffer(ctx, newQueryByID(fbid0))
+	_, err := s.RequestBuffer(ctx, NewQueryByID(fbid0))
 	if err == nil {
 		t.Fatal("should return error")
 	}
@@ -457,7 +457,7 @@ func testStorage_Load__Error(t *testing.T) {
 	mfs.SetFail(false)
 
 	// Request Buffer 0 again
-	b1, err := s.RequestBuffer(ctx, newQueryByID(fbid0))
+	b1, err := s.RequestBuffer(ctx, NewQueryByID(fbid0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -482,7 +482,7 @@ func testStorage_Request__AlreadyLoaded(t *testing.T) {
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
-	b0, err := s.RequestBuffer(ctx, newQueryByID(fn.FileBlockID(0)))
+	b0, err := s.RequestBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -491,7 +491,7 @@ func testStorage_Request__AlreadyLoaded(t *testing.T) {
 
 	synctest.Wait()
 
-	b1, err := s.RequestBuffer(ctx, newQueryByID(fn.FileBlockID(0)))
+	b1, err := s.RequestBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -518,7 +518,7 @@ func testStorage_Highwater(t *testing.T) {
 		t.Errorf("incorrect highwater: %v, expected: %v", h, link.BlockID(0))
 	}
 
-	if b, err := s.RequestBuffer(ctx, newQueryNext(fn)); err != nil {
+	if b, err := s.RequestBuffer(ctx, NewQueryNext(fn)); err != nil {
 		t.Fatal(err)
 	} else {
 		b.Release()
@@ -562,12 +562,12 @@ func testStorage_Release__NonBlocking(t *testing.T) {
 	// Complete Release Block 1
 
 	wg.Go(func() {
-		b0, err := s.RequestBuffer(ctx, newQueryByID(fn.FileBlockID(0)))
+		b0, err := s.RequestBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		b1, err := s.RequestBuffer(ctx, newQueryByID(fn.FileBlockID(1)))
+		b1, err := s.RequestBuffer(ctx, NewQueryByID(fn.FileBlockID(1)))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -648,44 +648,4 @@ func createStorageWithFileSystem(t *testing.T, max int, bs int16, fsys filecache
 	})
 
 	return &bp, dir
-}
-
-type queryByID struct {
-	fbid link.FileBlockID
-}
-
-func newQueryByID(fbid link.FileBlockID) bufferQuery {
-	return queryByID{
-		fbid: fbid,
-	}
-}
-
-func (q queryByID) getBufferID(*Manager) (link.FileBlockID, bool, error) {
-	return q.fbid, false, nil
-}
-
-type queryNext struct {
-	fileName link.FileName
-}
-
-func newQueryNext(fn link.FileName) bufferQuery {
-	return queryNext{
-		fileName: fn,
-	}
-}
-
-func (q queryNext) getBufferID(m *Manager) (link.FileBlockID, bool, error) {
-	bid, err := m.NextBlockID(q.fileName)
-	if err != nil {
-		return link.FileBlockID{}, true, err
-	}
-
-	return q.fileName.FileBlockID(bid), true, nil
-}
-
-type testBufferQuery struct {
-}
-
-func (t testBufferQuery) getBufferID(*Manager) (link.FileBlockID, bool, error) {
-	return link.FileBlockID{}, false, nil
 }

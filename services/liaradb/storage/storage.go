@@ -5,16 +5,19 @@ import (
 
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/pool"
 )
 
 // TODO: Verify pool is filled up to max
 type Storage struct {
-	bufferPool bufferPool
+	bufferPool pool.BufferPool
 }
+
+type Buffer = pool.Buffer
 
 func New(fs filecache.FileSystem, max int, bs int16, dir string) *Storage {
 	return &Storage{
-		bufferPool: newBufferPool(fs, max, bs, dir),
+		bufferPool: pool.New(fs, max, bs, dir),
 	}
 }
 
@@ -27,7 +30,7 @@ func (s *Storage) Run(ctx context.Context) error {
 func (s *Storage) CountPinned() int { return s.bufferPool.CountPinned() }
 
 func (s *Storage) FlushUnpinned(ctx context.Context) error {
-	fbids, err := s.bufferPool.requestDirtyIDs(ctx)
+	fbids, err := s.bufferPool.RequestDirtyIDs(ctx)
 	if err != nil {
 		return err
 	}
@@ -44,7 +47,7 @@ func (s *Storage) FlushUnpinned(ctx context.Context) error {
 }
 
 func (s *Storage) flushUnpinnedBuffer(ctx context.Context, fbid link.FileBlockID) (bool, error) {
-	b, ok, err := s.bufferPool.requestDirtyBuffer(ctx, fbid)
+	b, ok, err := s.bufferPool.RequestDirtyBuffer(ctx, fbid)
 	if !ok || err != nil {
 		return ok, err
 	}
@@ -52,21 +55,21 @@ func (s *Storage) flushUnpinnedBuffer(ctx context.Context, fbid link.FileBlockID
 	defer b.Release()
 	defer b.RUnlatch()
 
-	return true, b.flush()
+	return true, b.Flush()
 }
 
 func (s *Storage) Highwater(ctx context.Context, fn link.FileName) (link.BlockID, error) {
-	return s.bufferPool.requestHighwater(ctx, fn)
+	return s.bufferPool.RequestHighwater(ctx, fn)
 }
 
 func (s *Storage) Request(ctx context.Context, fbid link.FileBlockID) (*Buffer, error) {
-	return s.bufferPool.request(ctx, newQueryByID(fbid))
+	return s.bufferPool.RequestBuffer(ctx, pool.NewQueryByID(fbid))
 }
 
 func (s *Storage) RequestCurrent(ctx context.Context, fn link.FileName) (*Buffer, error) {
-	return s.bufferPool.request(ctx, newQueryCurrent(fn))
+	return s.bufferPool.RequestBuffer(ctx, pool.NewQueryCurrent(fn))
 }
 
 func (s *Storage) RequestNext(ctx context.Context, fn link.FileName) (*Buffer, error) {
-	return s.bufferPool.request(ctx, newQueryNext(fn))
+	return s.bufferPool.RequestBuffer(ctx, pool.NewQueryNext(fn))
 }
