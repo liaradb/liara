@@ -17,7 +17,7 @@ func TestPool(t *testing.T) {
 }
 
 func testPool(t *testing.T) {
-	s := createStorage(t, 2, 16)
+	s := createPool(t, 2, 16)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
@@ -101,7 +101,7 @@ func TestPool_Pinned(t *testing.T) {
 }
 
 func testPool_Pinned(t *testing.T) {
-	s := createStorage(t, 2, 32)
+	s := createPool(t, 2, 32)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
@@ -141,7 +141,7 @@ func TestPool_Reads(t *testing.T) {
 }
 
 func testPool_Reads(t *testing.T) {
-	s := createStorage(t, 1, 32)
+	s := createPool(t, 1, 32)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
@@ -193,7 +193,7 @@ func TestPool_Request__AlreadyLoaded(t *testing.T) {
 }
 
 func testPool_Request__AlreadyLoaded(t *testing.T) {
-	s := createStorage(t, 1, 16)
+	s := createPool(t, 1, 16)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
@@ -218,7 +218,7 @@ func TestPool_RequestCurrent_RequestNext(t *testing.T) {
 }
 
 func testPool_RequestCurrent_RequestNext(t *testing.T) {
-	s := createStorage(t, 1, 16)
+	s := createPool(t, 1, 16)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
@@ -296,7 +296,7 @@ func TestPool_Highwater(t *testing.T) {
 }
 
 func testPool_Highwater(t *testing.T) {
-	s := createStorage(t, 1, 16)
+	s := createPool(t, 1, 16)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
@@ -326,7 +326,7 @@ func TestPool_Release__NonBlocking(t *testing.T) {
 }
 
 func testPool_Release__NonBlocking(t *testing.T) {
-	s, fsys, _ := createStorageAndFileSystem(t, 2, 16, 1*time.Second)
+	s, fsys, _ := createPoolAndFileSystem(t, 2, 16, 1*time.Second)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
