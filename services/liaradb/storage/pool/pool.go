@@ -63,7 +63,7 @@ func (p *Pool) MkDir() error {
 	return p.fs.MkDirAll(p.dir)
 }
 
-func (p *Pool) getBuffer(ctx context.Context, q BufferQuery) (*Buffer, error) {
+func (p *Pool) GetBuffer(ctx context.Context, q BufferQuery) (*Buffer, error) {
 	fbid, next, err := q.getBufferID(p)
 	if err != nil {
 		return nil, err
@@ -166,7 +166,7 @@ func (p *Pool) unpinAfterRelease(b *Buffer) bool {
 	return false
 }
 
-func (p *Pool) requestDirtyAndLatch(fbid link.FileBlockID) (*Buffer, bool) {
+func (p *Pool) RequestDirtyAndLatch(fbid link.FileBlockID) (*Buffer, bool) {
 	b, ok := p.unpinned.RemoveDirty(fbid)
 	if ok {
 		b.pin()
@@ -177,7 +177,7 @@ func (p *Pool) requestDirtyAndLatch(fbid link.FileBlockID) (*Buffer, bool) {
 	return b, ok
 }
 
-func (p *Pool) getDirtyIDs() []link.FileBlockID {
+func (p *Pool) GetDirtyIDs() []link.FileBlockID {
 	p.drainReturns()
 	return p.unpinned.DirtyKeys()
 }
@@ -186,7 +186,7 @@ func (p *Pool) drainReturns() {
 	for {
 		select {
 		case b := <-p.returns:
-			p.returnBuffer(b)
+			p.ReturnBuffer(b)
 		default:
 			return
 		}
@@ -194,7 +194,7 @@ func (p *Pool) drainReturns() {
 }
 
 // Doesn't change FileBlockID
-func (p *Pool) returnBuffer(b *Buffer) {
+func (p *Pool) ReturnBuffer(b *Buffer) {
 	if b.unpin() {
 		p.moveToUnpinned(b)
 	}
@@ -229,7 +229,7 @@ func (p *Pool) HighWater(fn link.FileName) (link.BlockID, error) {
 	return f.HighWater(), nil
 }
 
-func (p *Pool) NextBlockID(fn link.FileName) (link.BlockID, error) {
+func (p *Pool) nextBlockID(fn link.FileName) (link.BlockID, error) {
 	f, err := p.openFile(fn)
 	if err != nil {
 		return 0, err

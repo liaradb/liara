@@ -118,16 +118,16 @@ func (bp *BufferPool) run(ctx context.Context) {
 }
 
 func (bp *BufferPool) requestBuffer(r *async.Request[BufferQuery, *Buffer]) {
-	r.Reply(bp.p.getBuffer(r.Context(), r.Value()))
+	r.Reply(bp.p.GetBuffer(r.Context(), r.Value()))
 }
 
 func (bp *BufferPool) requestDirtyAndLatch(r *async.Request[link.FileBlockID, dirtyResult]) {
-	b, ok := bp.p.requestDirtyAndLatch(r.Value())
+	b, ok := bp.p.RequestDirtyAndLatch(r.Value())
 	r.Reply(dirtyResult{b, ok}, nil)
 }
 
 func (bp *BufferPool) getDirtyIDs(r *async.Request[struct{}, []link.FileBlockID]) {
-	r.Reply(bp.p.getDirtyIDs(), nil)
+	r.Reply(bp.p.GetDirtyIDs(), nil)
 }
 
 func (bp *BufferPool) getHighWater(r *async.Request[link.FileName, link.BlockID]) {
@@ -136,5 +136,5 @@ func (bp *BufferPool) getHighWater(r *async.Request[link.FileName, link.BlockID]
 
 // Doesn't change FileBlockID
 func (bp *BufferPool) returnBuffer(b *Buffer) {
-	bp.p.returnBuffer(b)
+	bp.p.ReturnBuffer(b)
 }
