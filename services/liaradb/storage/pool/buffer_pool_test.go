@@ -665,7 +665,7 @@ func newQueryByID(fbid link.FileBlockID) bufferQuery {
 	}
 }
 
-func (q queryByID) getBufferID(*BufferPool) (link.FileBlockID, bool, error) {
+func (q queryByID) getBufferID(*Manager) (link.FileBlockID, bool, error) {
 	return q.fbid, false, nil
 }
 
@@ -679,11 +679,18 @@ func newQueryNext(fn link.FileName) bufferQuery {
 	}
 }
 
-func (q queryNext) getBufferID(s *BufferPool) (link.FileBlockID, bool, error) {
-	bid, err := s.NextBlockID(q.fileName)
+func (q queryNext) getBufferID(m *Manager) (link.FileBlockID, bool, error) {
+	bid, err := m.NextBlockID(q.fileName)
 	if err != nil {
 		return link.FileBlockID{}, true, err
 	}
 
 	return q.fileName.FileBlockID(bid), true, nil
+}
+
+type testBufferQuery struct {
+}
+
+func (t testBufferQuery) getBufferID(*Manager) (link.FileBlockID, bool, error) {
+	return link.FileBlockID{}, false, nil
 }

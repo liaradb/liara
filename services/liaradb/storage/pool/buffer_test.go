@@ -5,8 +5,6 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
-
-	"github.com/liaradb/liaradb/storage/link"
 )
 
 func TestBuffer_Latch(t *testing.T) {
@@ -136,11 +134,4 @@ func createBuffer(t *testing.T, s *BufferPool) *Buffer {
 	}
 
 	return b
-}
-
-type testBufferQuery struct {
-}
-
-func (t testBufferQuery) getBufferID(*BufferPool) (link.FileBlockID, bool, error) {
-	return link.FileBlockID{}, false, nil
 }
