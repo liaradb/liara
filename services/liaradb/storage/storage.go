@@ -8,7 +8,6 @@ import (
 	"github.com/liaradb/liaradb/storage/pool"
 )
 
-// TODO: Verify pool is filled up to max
 type Storage struct {
 	bufferPool BufferPool
 }

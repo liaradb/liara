@@ -2,6 +2,7 @@ package pool
 
 import (
 	"context"
+	"iter"
 
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/link"
@@ -15,21 +16,27 @@ type Pool struct {
 	dir        string
 	pinned     map[link.FileBlockID]*Buffer
 	unpinned   queue.MapQueue[link.FileBlockID, *Buffer]
-	returns    chan *Buffer
+	returns    ReturnProcessor
 	max        int
 	files      map[link.FileName]*File
 }
 
-func New(fs filecache.FileSystem, max int, bs int16, dir string) Pool {
+func New(fs filecache.FileSystem, max int, bs int16, dir string, rp ReturnProcessor) Pool {
 	return Pool{
 		bufferSize: bs,
 		fs:         fs,
 		dir:        dir,
-		returns:    make(chan *Buffer, max),
+		returns:    rp,
 		pinned:     make(map[link.FileBlockID]*Buffer, max),
 		max:        max,
 		files:      make(map[link.FileName]*File),
 	}
+}
+
+type ReturnProcessor interface {
+	Return(*Buffer)
+	GetBuffer(context.Context) (*Buffer, error)
+	Drain() iter.Seq[*Buffer]
 }
 
 // -----------------------
@@ -39,15 +46,14 @@ func New(fs filecache.FileSystem, max int, bs int16, dir string) Pool {
 // External thread
 // This is non-blocking as channel is the size of the total buffer count
 func (p *Pool) release(b *Buffer) {
-	p.returns <- b
+	p.returns.Return(b)
 }
 
 // -----------------------
 // Internal thread methods
 // -----------------------
 
-func (p *Pool) Dir() string             { return p.dir }
-func (p *Pool) Returns() <-chan *Buffer { return p.returns }
+func (p *Pool) Dir() string { return p.dir }
 
 // Testing only
 func (p *Pool) CountPinned() int {
@@ -150,12 +156,7 @@ func (p *Pool) waitForRelease(ctx context.Context) (*Buffer, error) {
 }
 
 func (p *Pool) getReturn(ctx context.Context) (*Buffer, error) {
-	select {
-	case b := <-p.returns:
-		return b, nil
-	case <-ctx.Done():
-		return nil, context.Canceled
-	}
+	return p.returns.GetBuffer(ctx)
 }
 
 func (p *Pool) unpinAfterRelease(b *Buffer) bool {
@@ -183,13 +184,8 @@ func (p *Pool) GetDirtyIDs() []link.FileBlockID {
 }
 
 func (p *Pool) drainReturns() {
-	for {
-		select {
-		case b := <-p.returns:
-			p.ReturnBuffer(b)
-		default:
-			return
-		}
+	for b := range p.returns.Drain() {
+		p.ReturnBuffer(b)
 	}
 }
 

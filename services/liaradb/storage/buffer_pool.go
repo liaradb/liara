@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"iter"
 
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/link"
@@ -9,23 +10,25 @@ import (
 	"github.com/liaradb/liaradb/util/async"
 )
 
-// TODO: Verify pool is filled up to max
 type BufferPool struct {
 	p           pool.Pool
 	bufferReqs  async.Handler[pool.BufferQuery, *Buffer]
 	dirtyBfReqs async.Handler[link.FileBlockID, dirtyResult]
 	dirtyIDReqs async.Handler[struct{}, []link.FileBlockID]
 	highWReqs   async.Handler[link.FileName, link.BlockID]
+	returns     chan *Buffer
 }
 
 func newBufferPool(fs filecache.FileSystem, max int, bs int16, dir string) BufferPool {
-	return BufferPool{
-		p:           pool.New(fs, max, bs, dir),
+	bp := BufferPool{
 		bufferReqs:  make(chan *async.Request[pool.BufferQuery, *Buffer]),
 		dirtyBfReqs: make(async.Handler[link.FileBlockID, dirtyResult]),
 		dirtyIDReqs: make(async.Handler[struct{}, []link.FileBlockID]),
 		highWReqs:   make(async.Handler[link.FileName, link.BlockID]),
+		returns:     make(chan *Buffer, max),
 	}
+	bp.p = pool.New(fs, max, bs, dir, &bp)
+	return bp
 }
 
 // -----------------------
@@ -110,7 +113,7 @@ func (bp *BufferPool) run(ctx context.Context) {
 			bp.getDirtyIDs(r)
 		case r := <-bp.highWReqs:
 			bp.getHighWater(r)
-		case b := <-bp.p.Returns():
+		case b := <-bp.returns:
 			bp.returnBuffer(b)
 		case <-ctx.Done():
 			return
@@ -138,4 +141,32 @@ func (bp *BufferPool) getHighWater(r *async.Request[link.FileName, link.BlockID]
 // Doesn't change FileBlockID
 func (bp *BufferPool) returnBuffer(b *Buffer) {
 	bp.p.ReturnBuffer(b)
+}
+
+func (bp *BufferPool) Drain() iter.Seq[*pool.Buffer] {
+	return func(yield func(*pool.Buffer) bool) {
+		for {
+			select {
+			case b := <-bp.returns:
+				if !yield(b) {
+					return
+				}
+			default:
+				return
+			}
+		}
+	}
+}
+
+func (bp *BufferPool) GetBuffer(ctx context.Context) (*pool.Buffer, error) {
+	select {
+	case b := <-bp.returns:
+		return b, nil
+	case <-ctx.Done():
+		return nil, context.Canceled
+	}
+}
+
+func (bp *BufferPool) Return(b *pool.Buffer) {
+	bp.returns <- b
 }
