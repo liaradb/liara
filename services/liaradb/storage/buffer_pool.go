@@ -1,26 +1,27 @@
-package pool
+package storage
 
 import (
 	"context"
 
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/pool"
 	"github.com/liaradb/liaradb/util/async"
 )
 
 // TODO: Verify pool is filled up to max
 type BufferPool struct {
-	p           Pool
-	bufferReqs  async.Handler[BufferQuery, *Buffer]
+	p           pool.Pool
+	bufferReqs  async.Handler[pool.BufferQuery, *Buffer]
 	dirtyBfReqs async.Handler[link.FileBlockID, dirtyResult]
 	dirtyIDReqs async.Handler[struct{}, []link.FileBlockID]
 	highWReqs   async.Handler[link.FileName, link.BlockID]
 }
 
-func New(fs filecache.FileSystem, max int, bs int16, dir string) BufferPool {
+func newBufferPool(fs filecache.FileSystem, max int, bs int16, dir string) BufferPool {
 	return BufferPool{
-		p:           newPool(fs, max, bs, dir),
-		bufferReqs:  make(chan *async.Request[BufferQuery, *Buffer]),
+		p:           pool.New(fs, max, bs, dir),
+		bufferReqs:  make(chan *async.Request[pool.BufferQuery, *Buffer]),
 		dirtyBfReqs: make(async.Handler[link.FileBlockID, dirtyResult]),
 		dirtyIDReqs: make(async.Handler[struct{}, []link.FileBlockID]),
 		highWReqs:   make(async.Handler[link.FileName, link.BlockID]),
@@ -54,7 +55,7 @@ func (bp *BufferPool) RequestHighwater(ctx context.Context, fn link.FileName) (l
 }
 
 // External thread
-func (bp *BufferPool) RequestBuffer(ctx context.Context, q BufferQuery) (*Buffer, error) {
+func (bp *BufferPool) RequestBuffer(ctx context.Context, q pool.BufferQuery) (*Buffer, error) {
 	b, err := bp.bufferReqs.SendOrCancel(ctx, q, func(b *Buffer, err error) {
 		if err == nil {
 			// This will leak if we have a buffer, but the request is cancelled
@@ -72,7 +73,7 @@ func (bp *BufferPool) RequestBuffer(ctx context.Context, q BufferQuery) (*Buffer
 		}
 	}()
 
-	if err := b.loadOnce(); err != nil {
+	if err := b.Load(); err != nil {
 		return nil, err
 	}
 
@@ -117,7 +118,7 @@ func (bp *BufferPool) run(ctx context.Context) {
 	}
 }
 
-func (bp *BufferPool) requestBuffer(r *async.Request[BufferQuery, *Buffer]) {
+func (bp *BufferPool) requestBuffer(r *async.Request[pool.BufferQuery, *Buffer]) {
 	r.Reply(bp.p.GetBuffer(r.Context(), r.Value()))
 }
 

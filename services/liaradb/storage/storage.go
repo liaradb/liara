@@ -10,14 +10,14 @@ import (
 
 // TODO: Verify pool is filled up to max
 type Storage struct {
-	bufferPool pool.BufferPool
+	bufferPool BufferPool
 }
 
 type Buffer = pool.Buffer
 
 func New(fs filecache.FileSystem, max int, bs int16, dir string) *Storage {
 	return &Storage{
-		bufferPool: pool.New(fs, max, bs, dir),
+		bufferPool: newBufferPool(fs, max, bs, dir),
 	}
 }
 

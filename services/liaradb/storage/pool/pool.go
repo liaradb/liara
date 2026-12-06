@@ -20,7 +20,7 @@ type Pool struct {
 	files      map[link.FileName]*File
 }
 
-func newPool(fs filecache.FileSystem, max int, bs int16, dir string) Pool {
+func New(fs filecache.FileSystem, max int, bs int16, dir string) Pool {
 	return Pool{
 		bufferSize: bs,
 		fs:         fs,

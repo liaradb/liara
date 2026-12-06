@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/util/testing/filetesting"
 )
 
 func TestBuffer_Latch(t *testing.T) {
@@ -51,12 +52,12 @@ func testBuffer_Clone(t *testing.T) {
 	s := createStorage(t, 2, 16)
 	ctx := t.Context()
 
-	b0, err := s.RequestBuffer(ctx, NewQueryByID(link.FileBlockID{}))
+	b0, err := s.GetBuffer(ctx, NewQueryByID(link.FileBlockID{}))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	b1, err := s.RequestBuffer(ctx, NewQueryByID(link.FileBlockID{}))
+	b1, err := s.GetBuffer(ctx, NewQueryByID(link.FileBlockID{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,11 +130,31 @@ func testNode_Clear(t *testing.T) {
 	synctest.Wait()
 }
 
-func createBuffer(t *testing.T, s *BufferPool) *Buffer {
-	b, err := s.RequestBuffer(t.Context(), NewQueryByID(link.FileBlockID{}))
+func createBuffer(t *testing.T, s *Pool) *Buffer {
+	b, err := s.GetBuffer(t.Context(), NewQueryByID(link.FileBlockID{}))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	return b
+}
+
+func createStorage(t *testing.T, max int, bs int16) *Pool {
+	t.Helper()
+
+	fsys := filetesting.New(nil)
+	dir := t.TempDir()
+	p := New(fsys, max, bs, dir)
+
+	t.Cleanup(func() {
+		// Force all returns
+		p.GetDirtyIDs()
+
+		// Testing with private values
+		if p := p.CountPinned(); p != 0 {
+			t.Errorf("incorrect pin count: %v, expected: %v", p, 0)
+		}
+	})
+
+	return &p
 }

@@ -134,7 +134,7 @@ func (b *Buffer) clearOrLoad(next bool) error {
 	return nil
 }
 
-func (b *Buffer) loadOnce() error {
+func (b *Buffer) Load() error {
 	return b.loader()
 }
 
