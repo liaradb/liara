@@ -8,7 +8,7 @@ type queryByID struct {
 	fbid link.FileBlockID
 }
 
-func NewQueryByID(fbid link.FileBlockID) bufferQuery {
+func NewQueryByID(fbid link.FileBlockID) BufferQuery {
 	return queryByID{
 		fbid: fbid,
 	}

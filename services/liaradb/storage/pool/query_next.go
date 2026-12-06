@@ -6,7 +6,7 @@ type queryNext struct {
 	fileName link.FileName
 }
 
-func NewQueryNext(fn link.FileName) bufferQuery {
+func NewQueryNext(fn link.FileName) BufferQuery {
 	return queryNext{
 		fileName: fn,
 	}

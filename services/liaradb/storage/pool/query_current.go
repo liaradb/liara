@@ -6,7 +6,7 @@ type queryCurrent struct {
 	fileName link.FileName
 }
 
-func NewQueryCurrent(fn link.FileName) bufferQuery {
+func NewQueryCurrent(fn link.FileName) BufferQuery {
 	return queryCurrent{
 		fileName: fn,
 	}

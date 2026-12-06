@@ -63,7 +63,7 @@ func (m *Manager) MkDir() error {
 	return m.fs.MkDirAll(m.dir)
 }
 
-func (m *Manager) getBuffer(ctx context.Context, q bufferQuery) (*Buffer, error) {
+func (m *Manager) getBuffer(ctx context.Context, q BufferQuery) (*Buffer, error) {
 	fbid, next, err := q.getBufferID(m)
 	if err != nil {
 		return nil, err

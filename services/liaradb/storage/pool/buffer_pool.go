@@ -11,7 +11,7 @@ import (
 // TODO: Verify pool is filled up to max
 type BufferPool struct {
 	m           Manager
-	bufferReqs  async.Handler[bufferQuery, *Buffer]
+	bufferReqs  async.Handler[BufferQuery, *Buffer]
 	dirtyBfReqs async.Handler[link.FileBlockID, dirtyResult]
 	dirtyIDReqs async.Handler[struct{}, []link.FileBlockID]
 	highWReqs   async.Handler[link.FileName, link.BlockID]
@@ -20,7 +20,7 @@ type BufferPool struct {
 func New(fs filecache.FileSystem, max int, bs int16, dir string) BufferPool {
 	return BufferPool{
 		m:           newManager(fs, max, bs, dir),
-		bufferReqs:  make(chan *bufferRequest),
+		bufferReqs:  make(chan *async.Request[BufferQuery, *Buffer]),
 		dirtyBfReqs: make(async.Handler[link.FileBlockID, dirtyResult]),
 		dirtyIDReqs: make(async.Handler[struct{}, []link.FileBlockID]),
 		highWReqs:   make(async.Handler[link.FileName, link.BlockID]),
@@ -54,7 +54,7 @@ func (bp *BufferPool) RequestHighwater(ctx context.Context, fn link.FileName) (l
 }
 
 // External thread
-func (bp *BufferPool) RequestBuffer(ctx context.Context, q bufferQuery) (*Buffer, error) {
+func (bp *BufferPool) RequestBuffer(ctx context.Context, q BufferQuery) (*Buffer, error) {
 	b, err := bp.bufferReqs.SendOrCancel(ctx, q, func(b *Buffer, err error) {
 		if err == nil {
 			// This will leak if we have a buffer, but the request is cancelled
@@ -117,7 +117,7 @@ func (bp *BufferPool) run(ctx context.Context) {
 	}
 }
 
-func (bp *BufferPool) requestBuffer(r *bufferRequest) {
+func (bp *BufferPool) requestBuffer(r *async.Request[BufferQuery, *Buffer]) {
 	r.Reply(bp.m.getBuffer(r.Context(), r.Value()))
 }
 
