@@ -449,16 +449,10 @@ func testStorage_Load__Error(t *testing.T) {
 	mfs.SetFail(true)
 
 	// Request Buffer 0
-	b0, err := s.RequestBuffer(ctx, newQueryByID(fbid0))
+	_, err := s.RequestBuffer(ctx, newQueryByID(fbid0))
 	if err == nil {
 		t.Fatal("should return error")
 	}
-
-	if r := b0.Reads(); r != 1 {
-		t.Errorf("incorrect reads: %v, expected: %v", r, 1)
-	}
-
-	b0.Release()
 
 	mfs.SetFail(false)
 
@@ -468,6 +462,7 @@ func testStorage_Load__Error(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// This has been read twice
 	if r := b1.Reads(); r != 2 {
 		t.Errorf("incorrect reads: %v, expected: %v", r, 2)
 	}

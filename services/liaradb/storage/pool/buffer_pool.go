@@ -10,7 +10,6 @@ import (
 
 // TODO: Verify pool is filled up to max
 type BufferPool struct {
-	fs          filecache.FileSystem
 	m           Manager
 	bufferReqs  async.Handler[bufferQuery, *Buffer]
 	dirtyBfReqs async.Handler[link.FileBlockID, dirtyResult]
@@ -20,7 +19,6 @@ type BufferPool struct {
 
 func New(fs filecache.FileSystem, max int, bs int16, dir string) BufferPool {
 	return BufferPool{
-		fs:          fs,
 		m:           newManager(fs, max, bs, dir),
 		bufferReqs:  make(chan *bufferRequest),
 		dirtyBfReqs: make(async.Handler[link.FileBlockID, dirtyResult]),
@@ -67,23 +65,19 @@ func (bp *BufferPool) RequestBuffer(ctx context.Context, q bufferQuery) (*Buffer
 		return nil, err
 	}
 
-	return b, b.loadOnce()
-}
+	ok := false
+	defer func() {
+		if !ok {
+			b.Release()
+		}
+	}()
 
-// -----------------------
-// Internal thread methods
-// -----------------------
+	if err := b.loadOnce(); err != nil {
+		return nil, err
+	}
 
-func (bp *BufferPool) Dir() string { return bp.m.Dir() }
-
-// Testing only
-func (bp *BufferPool) CountPinned() int {
-	return bp.m.CountPinned()
-}
-
-// Testing only
-func (bp *BufferPool) Count() int {
-	return bp.m.Count()
+	ok = true
+	return b, nil
 }
 
 func (bp *BufferPool) Run(ctx context.Context) error {
@@ -95,6 +89,14 @@ func (bp *BufferPool) Run(ctx context.Context) error {
 
 	return nil
 }
+
+// -----------------------
+// Internal thread methods
+// -----------------------
+
+// Testing only
+func (bp *BufferPool) CountPinned() int { return bp.m.CountPinned() }
+func (bp *BufferPool) Count() int       { return bp.m.Count() }
 
 func (bp *BufferPool) run(ctx context.Context) {
 	for {

@@ -79,7 +79,19 @@ func (bp *bufferPool) request(ctx context.Context, q bufferQuery) (*Buffer, erro
 		return nil, err
 	}
 
-	return b, b.loadOnce()
+	ok := false
+	defer func() {
+		if !ok {
+			b.Release()
+		}
+	}()
+
+	if err := b.loadOnce(); err != nil {
+		return nil, err
+	}
+
+	ok = true
+	return b, nil
 }
 
 // External thread
