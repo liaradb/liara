@@ -259,12 +259,12 @@ func testStorage_Flush(t *testing.T) {
 	synctest.Wait()
 
 	// Testing with private values
-	if c := s.bufferPool.Count(); c != 2 {
+	if c := s.Count(); c != 2 {
 		t.Errorf("incorrect number of Buffers.  Expected: %v, Recieved: %v", 2, c)
 	}
 
 	// Testing with private values
-	if c := s.bufferPool.CountPinned(); c != 2 {
+	if c := s.CountPinned(); c != 2 {
 		t.Errorf("incorrect number of Buffers.  Expected: %v, Recieved: %v", 2, c)
 	}
 
@@ -335,12 +335,12 @@ func testStorage_Wait(t *testing.T) {
 	synctest.Wait()
 
 	// Testing with private values
-	if c := s.bufferPool.Count(); c != 1 {
+	if c := s.Count(); c != 1 {
 		t.Errorf("incorrect count: %v, expected: %v", c, 1)
 	}
 
 	// Testing with private values
-	if c := s.bufferPool.CountPinned(); c != 0 {
+	if c := s.CountPinned(); c != 0 {
 		t.Errorf("incorrect count: %v, expected: %v", c, 0)
 	}
 }
@@ -803,7 +803,7 @@ func createStorageWithFileSystem(t *testing.T, max int, bs int16, fsys filecache
 		synctest.Wait()
 
 		// Testing with private values
-		if p := s.bufferPool.CountPinned(); p != 0 {
+		if p := s.CountPinned(); p != 0 {
 			t.Errorf("incorrect pin count: %v, expected: %v", p, 0)
 		}
 	})
