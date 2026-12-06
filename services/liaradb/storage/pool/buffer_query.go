@@ -5,5 +5,5 @@ import (
 )
 
 type BufferQuery interface {
-	getBufferID(*Manager) (link.FileBlockID, bool, error)
+	getBufferID(*Pool) (link.FileBlockID, bool, error)
 }

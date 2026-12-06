@@ -10,7 +10,7 @@ import (
 
 // TODO: Verify pool is filled up to max
 type BufferPool struct {
-	m           Manager
+	p           Pool
 	bufferReqs  async.Handler[BufferQuery, *Buffer]
 	dirtyBfReqs async.Handler[link.FileBlockID, dirtyResult]
 	dirtyIDReqs async.Handler[struct{}, []link.FileBlockID]
@@ -19,7 +19,7 @@ type BufferPool struct {
 
 func New(fs filecache.FileSystem, max int, bs int16, dir string) BufferPool {
 	return BufferPool{
-		m:           newManager(fs, max, bs, dir),
+		p:           newPool(fs, max, bs, dir),
 		bufferReqs:  make(chan *async.Request[BufferQuery, *Buffer]),
 		dirtyBfReqs: make(async.Handler[link.FileBlockID, dirtyResult]),
 		dirtyIDReqs: make(async.Handler[struct{}, []link.FileBlockID]),
@@ -81,7 +81,7 @@ func (bp *BufferPool) RequestBuffer(ctx context.Context, q BufferQuery) (*Buffer
 }
 
 func (bp *BufferPool) Run(ctx context.Context) error {
-	if err := bp.m.MkDir(); err != nil {
+	if err := bp.p.MkDir(); err != nil {
 		return err
 	}
 
@@ -95,8 +95,8 @@ func (bp *BufferPool) Run(ctx context.Context) error {
 // -----------------------
 
 // Testing only
-func (bp *BufferPool) CountPinned() int { return bp.m.CountPinned() }
-func (bp *BufferPool) Count() int       { return bp.m.Count() }
+func (bp *BufferPool) CountPinned() int { return bp.p.CountPinned() }
+func (bp *BufferPool) Count() int       { return bp.p.Count() }
 
 func (bp *BufferPool) run(ctx context.Context) {
 	for {
@@ -109,7 +109,7 @@ func (bp *BufferPool) run(ctx context.Context) {
 			bp.getDirtyIDs(r)
 		case r := <-bp.highWReqs:
 			bp.getHighWater(r)
-		case b := <-bp.m.Returns():
+		case b := <-bp.p.Returns():
 			bp.returnBuffer(b)
 		case <-ctx.Done():
 			return
@@ -118,23 +118,23 @@ func (bp *BufferPool) run(ctx context.Context) {
 }
 
 func (bp *BufferPool) requestBuffer(r *async.Request[BufferQuery, *Buffer]) {
-	r.Reply(bp.m.getBuffer(r.Context(), r.Value()))
+	r.Reply(bp.p.getBuffer(r.Context(), r.Value()))
 }
 
 func (bp *BufferPool) requestDirtyAndLatch(r *async.Request[link.FileBlockID, dirtyResult]) {
-	b, ok := bp.m.requestDirtyAndLatch(r.Value())
+	b, ok := bp.p.requestDirtyAndLatch(r.Value())
 	r.Reply(dirtyResult{b, ok}, nil)
 }
 
 func (bp *BufferPool) getDirtyIDs(r *async.Request[struct{}, []link.FileBlockID]) {
-	r.Reply(bp.m.getDirtyIDs(), nil)
+	r.Reply(bp.p.getDirtyIDs(), nil)
 }
 
 func (bp *BufferPool) getHighWater(r *async.Request[link.FileName, link.BlockID]) {
-	r.Reply(bp.m.HighWater(r.Value()))
+	r.Reply(bp.p.HighWater(r.Value()))
 }
 
 // Doesn't change FileBlockID
 func (bp *BufferPool) returnBuffer(b *Buffer) {
-	bp.m.returnBuffer(b)
+	bp.p.returnBuffer(b)
 }

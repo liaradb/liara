@@ -12,17 +12,17 @@ type Buffer struct {
 	oldFBID     link.FileBlockID
 	data        []byte
 	status      BufferStatus
-	s           *Manager
+	p           *Pool
 	pins        int
 	reads       uint
 	mux         sync.RWMutex
 	loader      func() error
 }
 
-func newBuffer(s *Manager, bs int16) *Buffer {
+func newBuffer(p *Pool, bs int16) *Buffer {
 	return &Buffer{
 		data: make([]byte, bs),
-		s:    s,
+		p:    p,
 	}
 }
 
@@ -59,7 +59,7 @@ func (b *Buffer) unpin() bool {
 }
 
 func (b *Buffer) Release() {
-	b.s.release(b)
+	b.p.release(b)
 }
 
 // Load from file system
@@ -121,7 +121,7 @@ func (b *Buffer) clearOrLoad(next bool) error {
 		return nil
 	}
 
-	r, err := b.s.openFile(b.fileBlockID.FileName())
+	r, err := b.p.openFile(b.fileBlockID.FileName())
 	if err != nil {
 		return err
 	}
@@ -154,7 +154,7 @@ func (b *Buffer) read(r io.ReaderAt) error {
 }
 
 func (b *Buffer) Flush() error {
-	w, err := b.s.openFile(b.oldFBID.FileName())
+	w, err := b.p.openFile(b.oldFBID.FileName())
 	if err != nil {
 		return err
 	}

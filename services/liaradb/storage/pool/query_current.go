@@ -12,8 +12,8 @@ func NewQueryCurrent(fn link.FileName) BufferQuery {
 	}
 }
 
-func (q queryCurrent) getBufferID(s *Manager) (link.FileBlockID, bool, error) {
-	bid, err := s.HighWater(q.fileName)
+func (q queryCurrent) getBufferID(p *Pool) (link.FileBlockID, bool, error) {
+	bid, err := p.HighWater(q.fileName)
 	if err != nil {
 		return link.FileBlockID{}, false, err
 	}
