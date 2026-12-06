@@ -9,6 +9,7 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 )
@@ -146,6 +147,29 @@ func createStorage(t *testing.T, max int, bs int16) *Pool {
 	t.Helper()
 
 	fsys := filetesting.New(nil)
+	p, _ := createStorageWithFileSystem(t, max, bs, fsys)
+	return p
+}
+
+func createStorageDelay(t *testing.T, max int, bs int16, delay time.Duration) *Pool {
+	t.Helper()
+
+	fsys := filetesting.NewCacheDelay(nil, delay)
+	p, _ := createStorageWithFileSystem(t, max, bs, fsys)
+	return p
+}
+
+func createStorageAndFileSystem(t *testing.T, max int, bs int16, delay time.Duration) (*Pool, *filecache.Cache, string) {
+	t.Helper()
+
+	fsys := filetesting.NewCacheDelay(nil, delay)
+	p, dir := createStorageWithFileSystem(t, max, bs, fsys)
+	return p, fsys, dir
+}
+
+func createStorageWithFileSystem(t *testing.T, max int, bs int16, fsys filecache.FileSystem) (*Pool, string) {
+	t.Helper()
+
 	dir := t.TempDir()
 	p := New(fsys, max, bs, dir, &testReturnProcessor{})
 
@@ -159,7 +183,7 @@ func createStorage(t *testing.T, max int, bs int16) *Pool {
 		}
 	})
 
-	return &p
+	return &p, dir
 }
 
 type testReturnProcessor struct {
