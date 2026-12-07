@@ -16,30 +16,13 @@ func newReturnProcessor(s *Storage) returnProcessor {
 }
 
 func (bp returnProcessor) Drain() iter.Seq[*pool.Buffer] {
-	return func(yield func(*pool.Buffer) bool) {
-		for {
-			select {
-			case b := <-bp.s.returns:
-				if !yield(b) {
-					return
-				}
-			default:
-				return
-			}
-		}
-	}
+	return bp.s.drain()
 }
 
 func (bp returnProcessor) GetBuffer(ctx context.Context) (*pool.Buffer, error) {
-	select {
-	case b := <-bp.s.returns:
-		return b, nil
-	case <-ctx.Done():
-		return nil, context.Canceled
-	}
+	return bp.s.getBufferFromReturns(ctx)
 }
 
-// This is non-blocking as channel is the size of the total buffer count
 func (bp returnProcessor) Return(b *pool.Buffer) {
-	bp.s.returns <- b
+	bp.s.sendBufferToReturns(b)
 }

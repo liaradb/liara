@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"iter"
 
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/link"
@@ -62,8 +63,8 @@ func (s *Storage) RequestNext(ctx context.Context, fn link.FileName) (*Buffer, e
 	return s.requestBuffer(ctx, pool.NewQueryNext(fn))
 }
 
-func (bp *Storage) requestBuffer(ctx context.Context, q pool.BufferQuery) (*Buffer, error) {
-	b, err := bp.bufferReqs.SendOrCancel(ctx, q, func(b *Buffer, err error) {
+func (s *Storage) requestBuffer(ctx context.Context, q pool.BufferQuery) (*Buffer, error) {
+	b, err := s.bufferReqs.SendOrCancel(ctx, q, func(b *Buffer, err error) {
 		if err == nil {
 			// This will leak if we have a buffer, but the request is cancelled
 			b.Release()
@@ -105,8 +106,8 @@ func (s *Storage) FlushUnpinned(ctx context.Context) error {
 	return nil
 }
 
-func (bp *Storage) requestDirtyIDs(ctx context.Context) ([]link.FileBlockID, error) {
-	return bp.dirtyIDReqs.Send(ctx, struct{}{})
+func (s *Storage) requestDirtyIDs(ctx context.Context) ([]link.FileBlockID, error) {
+	return s.dirtyIDReqs.Send(ctx, struct{}{})
 }
 
 func (s *Storage) flushUnpinnedBuffer(ctx context.Context, fbid link.FileBlockID) (bool, error) {
@@ -121,8 +122,8 @@ func (s *Storage) flushUnpinnedBuffer(ctx context.Context, fbid link.FileBlockID
 	return true, b.Flush()
 }
 
-func (bp *Storage) requestDirtyAndLatch(ctx context.Context, fbid link.FileBlockID) (*Buffer, bool, error) {
-	r, err := bp.dirtyBfReqs.SendOrCancel(ctx, fbid, func(r dirtyResult, err error) {
+func (s *Storage) requestDirtyAndLatch(ctx context.Context, fbid link.FileBlockID) (*Buffer, bool, error) {
+	r, err := s.dirtyBfReqs.SendOrCancel(ctx, fbid, func(r dirtyResult, err error) {
 		if err == nil && r.ok {
 			r.buffer.Release()
 		}
@@ -136,46 +137,75 @@ func (bp *Storage) requestDirtyAndLatch(ctx context.Context, fbid link.FileBlock
 // -----------------------
 
 // Testing only
-func (bp *Storage) CountPinned() int { return bp.p.CountPinned() }
-func (bp *Storage) Count() int       { return bp.p.Count() }
+func (s *Storage) CountPinned() int { return s.p.CountPinned() }
+func (s *Storage) Count() int       { return s.p.Count() }
 
-func (bp *Storage) run(ctx context.Context) {
+func (s *Storage) run(ctx context.Context) {
 	for {
 		select {
-		case r := <-bp.bufferReqs:
-			bp.getBuffer(r)
-		case r := <-bp.dirtyBfReqs:
-			bp.getDirtyAndLatch(r)
-		case r := <-bp.dirtyIDReqs:
-			bp.getDirtyIDs(r)
-		case r := <-bp.highWReqs:
-			bp.getHighWater(r)
-		case b := <-bp.returns:
-			bp.returnBuffer(b)
+		case r := <-s.bufferReqs:
+			s.getBuffer(r)
+		case r := <-s.dirtyBfReqs:
+			s.getDirtyAndLatch(r)
+		case r := <-s.dirtyIDReqs:
+			s.getDirtyIDs(r)
+		case r := <-s.highWReqs:
+			s.getHighWater(r)
+		case b := <-s.returns:
+			s.returnBuffer(b)
 		case <-ctx.Done():
 			return
 		}
 	}
 }
 
-func (bp *Storage) getBuffer(r *async.Request[pool.BufferQuery, *Buffer]) {
-	r.Reply(bp.p.GetBuffer(r.Context(), r.Value()))
+func (s *Storage) getBuffer(r *async.Request[pool.BufferQuery, *Buffer]) {
+	r.Reply(s.p.GetBuffer(r.Context(), r.Value()))
 }
 
-func (bp *Storage) getDirtyAndLatch(r *async.Request[link.FileBlockID, dirtyResult]) {
-	b, ok := bp.p.GetDirtyAndLatch(r.Value())
+func (s *Storage) getDirtyAndLatch(r *async.Request[link.FileBlockID, dirtyResult]) {
+	b, ok := s.p.GetDirtyAndLatch(r.Value())
 	r.Reply(dirtyResult{b, ok}, nil)
 }
 
-func (bp *Storage) getDirtyIDs(r *async.Request[struct{}, []link.FileBlockID]) {
-	r.Reply(bp.p.GetDirtyIDs(), nil)
+func (s *Storage) getDirtyIDs(r *async.Request[struct{}, []link.FileBlockID]) {
+	r.Reply(s.p.GetDirtyIDs(), nil)
 }
 
-func (bp *Storage) getHighWater(r *async.Request[link.FileName, link.BlockID]) {
-	r.Reply(bp.p.HighWater(r.Value()))
+func (s *Storage) getHighWater(r *async.Request[link.FileName, link.BlockID]) {
+	r.Reply(s.p.HighWater(r.Value()))
 }
 
 // Doesn't change FileBlockID
-func (bp *Storage) returnBuffer(b *Buffer) {
-	bp.p.ReturnBuffer(b)
+func (s *Storage) returnBuffer(b *Buffer) {
+	s.p.ReturnBuffer(b)
+}
+
+func (s Storage) drain() iter.Seq[*pool.Buffer] {
+	return func(yield func(*pool.Buffer) bool) {
+		for {
+			select {
+			case b := <-s.returns:
+				if !yield(b) {
+					return
+				}
+			default:
+				return
+			}
+		}
+	}
+}
+
+func (s Storage) getBufferFromReturns(ctx context.Context) (*pool.Buffer, error) {
+	select {
+	case b := <-s.returns:
+		return b, nil
+	case <-ctx.Done():
+		return nil, context.Canceled
+	}
+}
+
+// This is non-blocking as channel is the size of the total buffer count
+func (s Storage) sendBufferToReturns(b *pool.Buffer) {
+	s.returns <- b
 }
