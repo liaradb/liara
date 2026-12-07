@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/util/testing/filetesting"
 )
 
 func TestBuffer_Latch(t *testing.T) {
@@ -37,6 +38,80 @@ func TestBuffer_Latch(t *testing.T) {
 		if value != 2 {
 			t.Errorf("incorrect value: %v, expected: %v", value, 2)
 		}
+	})
+}
+
+func TestBuffer_Load(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		p, fs, _ := createPoolAndFileSystem(t, 1, 4, 0)
+		ft := fs.FSYS().(*filetesting.FileSystem)
+		ctx := t.Context()
+
+		fn := link.NewFileName("test")
+		b0, err := p.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ft.SetFail(true)
+
+		if err := b0.Load(); err == nil {
+			t.Fatal("should return error")
+		}
+
+		ft.SetFail(false)
+
+		if err := b0.Load(); err != nil {
+			t.Fatal(err)
+		}
+
+		want := []byte{1, 2, 3, 4}
+		b0.Fill(want)
+
+		if err := b0.Flush(); err != nil {
+			t.Fatal(err)
+		}
+
+		b0.Release()
+
+		b1, err := p.GetBuffer(ctx, NewQueryNext(fn))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ft.SetFail(true)
+
+		if err := b1.Load(); err == nil {
+			t.Fatal("should return error")
+		}
+
+		ft.SetFail(false)
+
+		if err := b1.Load(); err != nil {
+			t.Fatal(err)
+		}
+
+		if slices.Equal(b1.Raw(), want) {
+			t.Error("Should have new data")
+		}
+
+		b1.Release()
+
+		b2, err := p.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if err := b2.Load(); err != nil {
+			t.Fatal(err)
+		}
+
+		if !slices.Equal(b2.Raw(), want) {
+			t.Error("Should original data")
+		}
+
+		b2.Release()
 	})
 }
 

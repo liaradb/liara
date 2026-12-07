@@ -42,7 +42,6 @@ func (b *Buffer) RUnlatch() { b.mux.RUnlock() }
 // This is usually managed by the Buffer itself.
 // However, it is useful when using Raw.
 func (b *Buffer) SetDirty() { b.status = BufferStatusDirty }
-func (b *Buffer) Clean()    { b.status = BufferStatusLoaded }
 
 func (b *Buffer) pin() {
 	b.pins++
