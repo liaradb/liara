@@ -19,8 +19,8 @@ type Buffer struct {
 	loader      func() error
 }
 
-func newBuffer(p *Pool, bs int16) *Buffer {
-	return &Buffer{
+func newBuffer(p *Pool, bs int16) Buffer {
+	return Buffer{
 		data: make([]byte, bs),
 		p:    p,
 	}
