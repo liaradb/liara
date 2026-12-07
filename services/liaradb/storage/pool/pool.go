@@ -43,8 +43,6 @@ type ReturnProcessor interface {
 // External thread methods
 // -----------------------
 
-// External thread
-// This is non-blocking as channel is the size of the total buffer count
 func (p *Pool) release(b *Buffer) {
 	p.returns.Return(b)
 }
@@ -52,8 +50,6 @@ func (p *Pool) release(b *Buffer) {
 // -----------------------
 // Internal thread methods
 // -----------------------
-
-func (p *Pool) Dir() string { return p.dir }
 
 // Testing only
 func (p *Pool) CountPinned() int {

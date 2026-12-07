@@ -17,13 +17,13 @@ func TestPool(t *testing.T) {
 }
 
 func testPool(t *testing.T) {
-	s := createPool(t, 2, 16)
+	p := createPool(t, 2, 16)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
 
 	fbid0 := fn.FileBlockID(1)
-	b, err := s.GetBuffer(ctx, NewQueryByID(fbid0))
+	b, err := p.GetBuffer(ctx, NewQueryByID(fbid0))
 	if err != nil {
 		t.Error(err)
 	}
@@ -52,7 +52,7 @@ func testPool(t *testing.T) {
 	}
 
 	fbid1 := fn.FileBlockID(2)
-	b0, err := s.GetBuffer(ctx, NewQueryByID(fbid1))
+	b0, err := p.GetBuffer(ctx, NewQueryByID(fbid1))
 	if err != nil {
 		t.Error(err)
 	}
@@ -76,7 +76,7 @@ func testPool(t *testing.T) {
 	b.Release()
 	b0.Release()
 
-	_ = s.GetDirtyIDs()
+	_ = p.GetDirtyIDs()
 
 	if p := b.Pins(); p != 0 {
 		t.Errorf("incorrect pins: %v, expected: %v", p, 0)
@@ -101,13 +101,13 @@ func TestPool_Pinned(t *testing.T) {
 }
 
 func testPool_Pinned(t *testing.T) {
-	s := createPool(t, 2, 32)
+	p := createPool(t, 2, 32)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
 	fbid := fn.FileBlockID(0)
 
-	b, err := s.GetBuffer(ctx, NewQueryByID(fbid))
+	b, err := p.GetBuffer(ctx, NewQueryByID(fbid))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func testPool_Pinned(t *testing.T) {
 		t.Error("should be dirty")
 	}
 
-	b0, err := s.GetBuffer(ctx, NewQueryByID(fbid))
+	b0, err := p.GetBuffer(ctx, NewQueryByID(fbid))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +141,7 @@ func TestPool_Reads(t *testing.T) {
 }
 
 func testPool_Reads(t *testing.T) {
-	s := createPool(t, 1, 32)
+	p := createPool(t, 1, 32)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
@@ -149,7 +149,7 @@ func testPool_Reads(t *testing.T) {
 	fbid1 := fn.FileBlockID(1)
 
 	// Request Buffer 0
-	b0, err := s.GetBuffer(ctx, NewQueryByID(fbid0))
+	b0, err := p.GetBuffer(ctx, NewQueryByID(fbid0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ func testPool_Reads(t *testing.T) {
 	b0.Release()
 
 	// Request Buffer 0 again
-	b0, err = s.GetBuffer(ctx, NewQueryByID(fbid0))
+	b0, err = p.GetBuffer(ctx, NewQueryByID(fbid0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func testPool_Reads(t *testing.T) {
 	b0.Release()
 
 	// Request Buffer 1
-	b1, err := s.GetBuffer(ctx, NewQueryByID(fbid1))
+	b1, err := p.GetBuffer(ctx, NewQueryByID(fbid1))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,18 +193,18 @@ func TestPool_Request__AlreadyLoaded(t *testing.T) {
 }
 
 func testPool_Request__AlreadyLoaded(t *testing.T) {
-	s := createPool(t, 1, 16)
+	p := createPool(t, 1, 16)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
-	b0, err := s.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
+	b0, err := p.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	b0.Release()
 
-	b1, err := s.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
+	b1, err := p.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,12 +218,12 @@ func TestPool_RequestCurrent_RequestNext(t *testing.T) {
 }
 
 func testPool_RequestCurrent_RequestNext(t *testing.T) {
-	s := createPool(t, 1, 16)
+	p := createPool(t, 1, 16)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
 
-	b0, err := s.GetBuffer(ctx, NewQueryCurrent(fn))
+	b0, err := p.GetBuffer(ctx, NewQueryCurrent(fn))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -234,7 +234,7 @@ func testPool_RequestCurrent_RequestNext(t *testing.T) {
 
 	b0.Release()
 
-	b1, err := s.GetBuffer(ctx, NewQueryNext(fn))
+	b1, err := p.GetBuffer(ctx, NewQueryNext(fn))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -256,7 +256,7 @@ func testPool_RequestCurrent_RequestNext(t *testing.T) {
 
 	b1.Release()
 
-	b2, err := s.GetBuffer(ctx, NewQueryNext(fn))
+	b2, err := p.GetBuffer(ctx, NewQueryNext(fn))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -278,7 +278,7 @@ func testPool_RequestCurrent_RequestNext(t *testing.T) {
 
 	b2.Release()
 
-	b3, err := s.GetBuffer(ctx, NewQueryCurrent(fn))
+	b3, err := p.GetBuffer(ctx, NewQueryCurrent(fn))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -296,24 +296,24 @@ func TestPool_Highwater(t *testing.T) {
 }
 
 func testPool_Highwater(t *testing.T) {
-	s := createPool(t, 1, 16)
+	p := createPool(t, 1, 16)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
 
-	if h, err := s.HighWater(fn); err != nil {
+	if h, err := p.HighWater(fn); err != nil {
 		t.Fatal(err)
 	} else if h != 0 {
 		t.Errorf("incorrect highwater: %v, expected: %v", h, link.BlockID(0))
 	}
 
-	if b, err := s.GetBuffer(ctx, NewQueryNext(fn)); err != nil {
+	if b, err := p.GetBuffer(ctx, NewQueryNext(fn)); err != nil {
 		t.Fatal(err)
 	} else {
 		b.Release()
 	}
 
-	if h, err := s.HighWater(fn); err != nil {
+	if h, err := p.HighWater(fn); err != nil {
 		t.Fatal(err)
 	} else if h != 1 {
 		t.Errorf("incorrect highwater: %v, expected: %v", h, link.BlockID(1))
@@ -326,7 +326,7 @@ func TestPool_Release__NonBlocking(t *testing.T) {
 }
 
 func testPool_Release__NonBlocking(t *testing.T) {
-	s, fsys, _ := createPoolAndFileSystem(t, 2, 16, 1*time.Second)
+	p, fsys, _ := createPoolAndFileSystem(t, 2, 16, 1*time.Second)
 	ctx := t.Context()
 
 	fn := link.NewFileName("testfile")
@@ -349,12 +349,12 @@ func testPool_Release__NonBlocking(t *testing.T) {
 	// Complete Release Block 1
 
 	wg.Go(func() {
-		b0, err := s.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
+		b0, err := p.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		b1, err := s.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(1)))
+		b1, err := p.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(1)))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -375,7 +375,7 @@ func testPool_Release__NonBlocking(t *testing.T) {
 		fsys.FSYS().(*filetesting.FileSystem).Lock()
 		close(step1)
 
-		_, err := s.HighWater(fn)
+		_, err := p.HighWater(fn)
 		if err != nil {
 			t.Fatal(err)
 		}

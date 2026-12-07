@@ -39,6 +39,7 @@ func (bp returnProcessor) GetBuffer(ctx context.Context) (*pool.Buffer, error) {
 	}
 }
 
+// This is non-blocking as channel is the size of the total buffer count
 func (bp returnProcessor) Return(b *pool.Buffer) {
 	bp.s.returns <- b
 }

@@ -43,15 +43,15 @@ func TestBuffer_Latch(t *testing.T) {
 func TestBuffer_Clone(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
-		s := createPool(t, 2, 16)
+		p := createPool(t, 2, 16)
 		ctx := t.Context()
 
-		b0, err := s.GetBuffer(ctx, NewQueryByID(link.FileBlockID{}))
+		b0, err := p.GetBuffer(ctx, NewQueryByID(link.FileBlockID{}))
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		b1, err := s.GetBuffer(ctx, NewQueryByID(link.FileBlockID{}))
+		b1, err := p.GetBuffer(ctx, NewQueryByID(link.FileBlockID{}))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -82,8 +82,8 @@ func TestBuffer_Clone(t *testing.T) {
 func TestBuffer_Clear(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
-		s := createPool(t, 2, 8)
-		b := createBuffer(t, s)
+		p := createPool(t, 2, 8)
+		b := createBuffer(t, p)
 
 		base := []byte{1, 2, 3, 4, 5, 6, 7, 8}
 		empty := make([]byte, 8)
