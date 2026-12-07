@@ -135,7 +135,7 @@ func (p *Pool) allocate() (*Buffer, bool) {
 		return nil, false
 	}
 
-	return new(newBuffer(p, p.bufferSize)), true
+	return newBuffer(p, p.bufferSize), true
 }
 
 func (p *Pool) waitForRelease(ctx context.Context) (*Buffer, error) {
