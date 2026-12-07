@@ -15,6 +15,7 @@ import (
 	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/storage/pool"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
+	"github.com/liaradb/liaradb/util/testing/should"
 )
 
 func TestStorage(t *testing.T) {
@@ -460,83 +461,80 @@ func TestStorage_Load__Error(t *testing.T) {
 func TestStorage_FlushUnpinned(t *testing.T) {
 	t.Parallel()
 
-	t.Run("should flush", func(t *testing.T) {
-		t.Parallel()
-		synctest.Test(t, func(t *testing.T) {
-			s, fsys, dir := createStorageAndFileSystem(t, 3, 16, 0)
-			ctx := t.Context()
+	t.Run("should flush", should.Sync(func(t *testing.T) {
+		s, fsys, dir := createStorageAndFileSystem(t, 3, 16, 0)
+		ctx := t.Context()
 
-			fn := link.NewFileName("testfile")
-			b0, err := s.Request(ctx, fn.FileBlockID(0))
-			if err != nil {
-				t.Fatal(err)
-			}
+		fn := link.NewFileName("testfile")
+		b0, err := s.Request(ctx, fn.FileBlockID(0))
+		if err != nil {
+			t.Fatal(err)
+		}
 
-			b0.Fill([]byte{1})
-			if !b0.Dirty() {
-				t.Error("should be dirty")
-			}
+		b0.Fill([]byte{1})
+		if !b0.Dirty() {
+			t.Error("should be dirty")
+		}
 
-			b1, err := s.Request(ctx, fn.FileBlockID(1))
-			if err != nil {
-				t.Fatal(err)
-			}
+		b1, err := s.Request(ctx, fn.FileBlockID(1))
+		if err != nil {
+			t.Fatal(err)
+		}
 
-			b1.Fill([]byte{1})
-			if !b1.Dirty() {
-				t.Error("should be dirty")
-			}
+		b1.Fill([]byte{1})
+		if !b1.Dirty() {
+			t.Error("should be dirty")
+		}
 
-			b1.Release()
+		b1.Release()
 
-			b2, err := s.Request(ctx, fn.FileBlockID(2))
-			if err != nil {
-				t.Fatal(err)
-			}
+		b2, err := s.Request(ctx, fn.FileBlockID(2))
+		if err != nil {
+			t.Fatal(err)
+		}
 
-			if b2.Dirty() {
-				t.Error("should not be dirty")
-			}
+		if b2.Dirty() {
+			t.Error("should not be dirty")
+		}
 
-			b2.Release()
+		b2.Release()
 
-			synctest.Wait()
+		synctest.Wait()
 
-			if err := s.FlushUnpinned(ctx); err != nil {
-				t.Fatal(err)
-			}
+		if err := s.FlushUnpinned(ctx); err != nil {
+			t.Fatal(err)
+		}
 
-			if !b0.Dirty() {
-				t.Error("should be dirty")
-			}
+		if !b0.Dirty() {
+			t.Error("should be dirty")
+		}
 
-			if b1.Dirty() {
-				t.Error("should not be dirty")
-			}
+		if b1.Dirty() {
+			t.Error("should not be dirty")
+		}
 
-			if b2.Dirty() {
-				t.Error("should not be dirty")
-			}
+		if b2.Dirty() {
+			t.Error("should not be dirty")
+		}
 
-			b0.Release()
+		b0.Release()
 
-			synctest.Wait()
+		synctest.Wait()
 
-			f, err := fsys.OpenFile(path.Join(dir, fn.String()))
-			if err != nil {
-				t.Fatal(err)
-			}
+		f, err := fsys.OpenFile(path.Join(dir, fn.String()))
+		if err != nil {
+			t.Fatal(err)
+		}
 
-			mf, ok := f.(*filecache.CacheFile).File.(*filetesting.File)
-			if !ok {
-				t.Fatal("incorrect type")
-			}
+		mf, ok := f.(*filecache.CacheFile).File.(*filetesting.File)
+		if !ok {
+			t.Fatal("incorrect type")
+		}
 
-			if wc := mf.WriteCount(); wc != 1 {
-				t.Errorf("incorrect write count: %v, expected: %v", wc, 1)
-			}
-		})
-	})
+		if wc := mf.WriteCount(); wc != 1 {
+			t.Errorf("incorrect write count: %v, expected: %v", wc, 1)
+		}
+	}))
 }
 
 func TestStorage_Request__AlreadyLoaded(t *testing.T) {
