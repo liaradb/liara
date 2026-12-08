@@ -58,6 +58,10 @@ func (mfs *FileSystem) MkDirAll(name string) error {
 	mfs.mux.Lock()
 	defer mfs.mux.Unlock()
 
+	if mfs.fail {
+		return fs.ErrPermission
+	}
+
 	if mfs.MapFS == nil {
 		mfs.MapFS = make(fstest.MapFS)
 	}
@@ -77,6 +81,10 @@ func (mfs *FileSystem) MkDirAll(name string) error {
 func (mfs *FileSystem) OpenFile(name string) (filecache.File, error) {
 	mfs.mux.Lock()
 	defer mfs.mux.Unlock()
+
+	if mfs.fail {
+		return nil, fs.ErrPermission
+	}
 
 	<-mfs.lock
 
@@ -123,6 +131,10 @@ func (mfs *FileSystem) OpenFile(name string) (filecache.File, error) {
 func (mfs *FileSystem) Remove(name string) error {
 	mfs.mux.Lock()
 	defer mfs.mux.Unlock()
+
+	if mfs.fail {
+		return fs.ErrPermission
+	}
 
 	d, ok := mfs.dirs[path.Dir(name)]
 	if ok {

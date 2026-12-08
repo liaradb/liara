@@ -102,7 +102,7 @@ func TestStorage(t *testing.T) {
 
 func TestStorage_Run(t *testing.T) {
 	t.Parallel()
-	synctest.Test(t, func(t *testing.T) {
+	t.Run("should run", should.Sync(func(t *testing.T) {
 		fsys := filetesting.New(nil)
 		dir := path.Join(t.TempDir(), "dir")
 		s := New(fsys, 2, 1024, dir)
@@ -142,7 +142,20 @@ func TestStorage_Run(t *testing.T) {
 		if r, err := s.Request(ctx2, link.FileBlockID{}); r != nil || err == nil {
 			t.Errorf("incorrect result: expected %v, recieved %v", 0, r.FileBlockID().BlockID())
 		}
-	})
+	}))
+
+	t.Run("should handle mkdir error", should.Sync(func(t *testing.T) {
+		fs := filetesting.New(nil)
+		dir := path.Join(t.TempDir(), "dir")
+		s := New(fs, 2, 1024, dir)
+
+		fsys := fs.FSYS().(*filetesting.FileSystem)
+		fsys.SetFail(true)
+
+		if err := s.Run(t.Context()); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
 }
 
 func TestStorage_Pinned(t *testing.T) {
@@ -533,6 +546,41 @@ func TestStorage_FlushUnpinned(t *testing.T) {
 
 		if wc := mf.WriteCount(); wc != 1 {
 			t.Errorf("incorrect write count: %v, expected: %v", wc, 1)
+		}
+	}))
+
+	t.Run("should handle error getting dirty ids", should.Sync(func(t *testing.T) {
+		s := createStorage(t, 3, 16)
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		if err := s.FlushUnpinned(ctx); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
+
+	t.Run("should handle error flushing", should.Sync(func(t *testing.T) {
+		s, fs, _ := createStorageAndFileSystem(t, 3, 16, 0)
+		fsys := fs.FSYS().(*filetesting.FileSystem)
+		ctx := t.Context()
+
+		fn := link.NewFileName("testfile")
+		b0, err := s.Request(ctx, fn.FileBlockID(0))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		b0.Fill([]byte{1})
+		if !b0.Dirty() {
+			t.Error("should be dirty")
+		}
+
+		b0.Release()
+
+		fsys.SetFail(true)
+
+		if err := s.FlushUnpinned(ctx); err == nil {
+			t.Fatal("should return error")
 		}
 	}))
 }

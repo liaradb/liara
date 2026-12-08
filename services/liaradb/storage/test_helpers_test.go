@@ -48,6 +48,14 @@ func createStorageWithFileSystem(t *testing.T, max int, bs int16, fsys filecache
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 
+		if fs, ok := fsys.(*filecache.Cache); ok {
+			if fs, ok := fs.FSYS().(*filetesting.FileSystem); ok {
+				fs.SetFail(false)
+			}
+		} else if fs, ok := fsys.(*filetesting.FileSystem); ok {
+			fs.SetFail(false)
+		}
+
 		s.Run(ctx)
 		s.FlushUnpinned(ctx)
 
