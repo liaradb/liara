@@ -10,136 +10,201 @@ import (
 	"github.com/liaradb/liaradb/recovery/segment"
 	"github.com/liaradb/liaradb/recovery/span"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
+	"github.com/liaradb/liaradb/util/testing/should"
 )
 
-func TestPageIterator(t *testing.T) {
+func TestPageIterator_Forward(t *testing.T) {
 	t.Parallel()
 
-	t.Run("should run", func(t *testing.T) {
-		t.Parallel()
-		synctest.Test(t, func(t *testing.T) {
-			fsys := filetesting.New(nil)
-			dir := "dir"
+	t.Run("should handle empty", should.Sync(func(t *testing.T) {
+		fsys := filetesting.New(nil)
+		dir := "dir"
 
-			const (
-				size           = 128
-				writeQueueSize = 100
-			)
+		const (
+			size           = 128
+			writeQueueSize = 100
+		)
 
-			sl := segment.NewList(fsys, dir, size, 1)
-			if _, err := sl.Init(); err != nil {
-				t.Error(err)
+		sl := segment.NewList(fsys, dir, size, 1)
+		if _, err := sl.Init(); err != nil {
+			t.Fatal(err)
+		}
+
+		pl := pagepool.New(size, span.FragmentHeaderSize)
+		pi := New(sl, pl, func() *testRecord { return newTestRecord(100) })
+
+		c := 0
+		for _, err := range pi.Forward(logpage.NewLogSequenceNumber(0)) {
+			if err != nil {
+				t.Fatal(err)
 			}
+			c++
+		}
+		if c != 0 {
+			t.Error("should have no records")
+		}
+	}))
 
-			pl := pagepool.New(size, span.FragmentHeaderSize)
-			pq := pagequeue.New[*testRecord](sl, pl, writeQueueSize)
-			go pq.Run(t.Context())
+	t.Run("should run", should.Sync(func(t *testing.T) {
+		fsys := filetesting.New(nil)
+		dir := "dir"
 
-			numberOfRecords := 100
+		const (
+			size           = 128
+			writeQueueSize = 100
+		)
 
-			for i := range numberOfRecords {
-				rc := newTestRecord(100)
-				rc.SetLogSequenceNumber(logpage.NewLogSequenceNumber(uint64(i)))
-				if err := pq.Append(t.Context(), rc); err != nil {
-					t.Fatal(err)
-				}
+		sl := segment.NewList(fsys, dir, size, 1)
+		if _, err := sl.Init(); err != nil {
+			t.Error(err)
+		}
+
+		pl := pagepool.New(size, span.FragmentHeaderSize)
+		pq := pagequeue.New[*testRecord](sl, pl, writeQueueSize)
+		go pq.Run(t.Context())
+
+		numberOfRecords := 100
+
+		for i := range numberOfRecords {
+			rc := newTestRecord(100)
+			rc.SetLogSequenceNumber(logpage.NewLogSequenceNumber(uint64(i)))
+			if err := pq.Append(t.Context(), rc); err != nil {
+				t.Fatal(err)
 			}
+		}
 
-			if err := pq.Flush(t.Context()); err != nil {
+		if err := pq.Flush(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+
+		synctest.Wait()
+
+		if err := sl.Close(); err != nil {
+			t.Fatal(err)
+		}
+
+		sl = segment.NewList(fsys, dir, size, 1)
+		pi := New(sl, pl, func() *testRecord { return newTestRecord(100) })
+
+		c := 0
+		for rc, err := range pi.Forward(logpage.NewLogSequenceNumber(0)) {
+			if err != nil {
 				t.Fatal(err)
 			}
 
-			synctest.Wait()
+			want := uint64(c)
+			if lsn := rc.LogSequenceNumber().Value(); lsn != want {
+				t.Errorf("incorrect lsn: %v, expected: %v", lsn, want)
+			}
 
-			if err := sl.Close(); err != nil {
+			c++
+		}
+
+		if c != numberOfRecords {
+			t.Errorf("incorrect count: %v, expected: %v", c, numberOfRecords)
+		}
+
+		for range pi.Forward(logpage.NewLogSequenceNumber(0)) {
+			break
+		}
+	}))
+}
+
+func TestPageIterator_Reverse(t *testing.T) {
+	t.Parallel()
+
+	t.Run("should handle empty", should.Sync(func(t *testing.T) {
+		fsys := filetesting.New(nil)
+		dir := "dir"
+
+		const (
+			size           = 128
+			writeQueueSize = 100
+		)
+
+		sl := segment.NewList(fsys, dir, size, 1)
+		if _, err := sl.Init(); err != nil {
+			t.Fatal(err)
+		}
+
+		pl := pagepool.New(size, span.FragmentHeaderSize)
+		pi := New(sl, pl, func() *testRecord { return newTestRecord(100) })
+
+		c := 0
+		for _, err := range pi.Reverse() {
+			if err != nil {
+				t.Fatal(err)
+			}
+			c++
+		}
+		if c != 0 {
+			t.Error("should have no records")
+		}
+	}))
+
+	t.Run("should run", should.Sync(func(t *testing.T) {
+		fsys := filetesting.New(nil)
+		dir := "dir"
+
+		const (
+			size           = 80
+			writeQueueSize = 100
+		)
+
+		sl := segment.NewList(fsys, dir, size, 1)
+		if _, err := sl.Init(); err != nil {
+			t.Error(err)
+		}
+
+		pl := pagepool.New(size, span.FragmentHeaderSize)
+		pq := pagequeue.New[*testRecord](sl, pl, writeQueueSize)
+		go pq.Run(t.Context())
+
+		numberOfRecords := 100
+
+		for i := range numberOfRecords {
+			rc := newTestRecord(100)
+			rc.SetLogSequenceNumber(logpage.NewLogSequenceNumber(uint64(i)))
+			if err := pq.Append(t.Context(), rc); err != nil {
+				t.Error(err)
+			}
+		}
+
+		if err := pq.Flush(t.Context()); err != nil {
+			t.Error(err)
+		}
+
+		synctest.Wait()
+
+		if err := sl.Close(); err != nil {
+			t.Error(err)
+		}
+
+		sl = segment.NewList(fsys, dir, size, 1)
+		pi := New(sl, pl, func() *testRecord { return newTestRecord(100) })
+
+		c := 0
+		reverseIndex := numberOfRecords - 1
+		for rc, err := range pi.Reverse() {
+			if err != nil {
 				t.Fatal(err)
 			}
 
-			sl = segment.NewList(fsys, dir, size, 1)
-			pi := New(sl, pl, func() *testRecord { return newTestRecord(100) })
-
-			c := 0
-			for rc, err := range pi.Forward(logpage.NewLogSequenceNumber(0)) {
-				if err != nil {
-					t.Fatal(err)
-				}
-
-				want := uint64(c)
-				if lsn := rc.LogSequenceNumber().Value(); lsn != want {
-					t.Errorf("incorrect lsn: %v, expected: %v", lsn, want)
-				}
-
-				c++
+			want := uint64(reverseIndex)
+			if lsn := rc.LogSequenceNumber().Value(); lsn != want {
+				t.Errorf("incorrect lsn: %v, expected: %v", lsn, want)
 			}
 
-			if c != numberOfRecords {
-				t.Errorf("incorrect count: %v, expected: %v", c, numberOfRecords)
-			}
-		})
-	})
+			c++
+			reverseIndex--
+		}
 
-	t.Run("should reverse", func(t *testing.T) {
-		t.Parallel()
-		synctest.Test(t, func(t *testing.T) {
-			fsys := filetesting.New(nil)
-			dir := "dir"
+		if c != numberOfRecords {
+			t.Errorf("incorrect count: %v, expected: %v", c, numberOfRecords)
+		}
 
-			const (
-				size           = 80
-				writeQueueSize = 100
-			)
-
-			sl := segment.NewList(fsys, dir, size, 1)
-			if _, err := sl.Init(); err != nil {
-				t.Error(err)
-			}
-
-			pl := pagepool.New(size, span.FragmentHeaderSize)
-			pq := pagequeue.New[*testRecord](sl, pl, writeQueueSize)
-			go pq.Run(t.Context())
-
-			numberOfRecords := 100
-
-			for i := range numberOfRecords {
-				rc := newTestRecord(100)
-				rc.SetLogSequenceNumber(logpage.NewLogSequenceNumber(uint64(i)))
-				if err := pq.Append(t.Context(), rc); err != nil {
-					t.Error(err)
-				}
-			}
-
-			if err := pq.Flush(t.Context()); err != nil {
-				t.Error(err)
-			}
-
-			synctest.Wait()
-
-			if err := sl.Close(); err != nil {
-				t.Error(err)
-			}
-
-			sl = segment.NewList(fsys, dir, size, 1)
-			pi := New(sl, pl, func() *testRecord { return newTestRecord(100) })
-
-			c := 0
-			reverseIndex := numberOfRecords - 1
-			for rc, err := range pi.Reverse() {
-				if err != nil {
-					t.Fatal(err)
-				}
-
-				want := uint64(reverseIndex)
-				if lsn := rc.LogSequenceNumber().Value(); lsn != want {
-					t.Errorf("incorrect lsn: %v, expected: %v", lsn, want)
-				}
-
-				c++
-				reverseIndex--
-			}
-
-			if c != numberOfRecords {
-				t.Errorf("incorrect count: %v, expected: %v", c, numberOfRecords)
-			}
-		})
-	})
+		for range pi.Reverse() {
+			break
+		}
+	}))
 }
