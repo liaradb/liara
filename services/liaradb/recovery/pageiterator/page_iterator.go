@@ -69,7 +69,7 @@ func (pi *PageIterator[R]) Forward(lsn logpage.LogSequenceNumber) iter.Seq2[R, e
 					}
 
 					if f.Index() == 0 {
-						if rc, err := pi.ToRecord(s); !yield(rc, err) || err != nil {
+						if rc, err := pi.toRecord(s); !yield(rc, err) || err != nil {
 							pi.pool.Put(p)
 							return
 						}
@@ -132,7 +132,7 @@ func (pi *PageIterator[R]) Reverse() iter.Seq2[R, error] {
 					if f.Count()-1 == f.Index() {
 						s.Reverse()
 
-						if rc, err := pi.ToRecord(s); !yield(rc, err) || err != nil {
+						if rc, err := pi.toRecord(s); !yield(rc, err) || err != nil {
 							pi.pool.Put(p)
 							return
 						}
@@ -186,7 +186,7 @@ func (pi *PageIterator[R]) getPage(sg *segment.File) (*logpage.LogPage, error) {
 	return p, nil
 }
 
-func (pi *PageIterator[R]) ToRecord(s span.Span) (R, error) {
+func (pi *PageIterator[R]) toRecord(s span.Span) (R, error) {
 	rc := pi.create()
 	if err := rc.Read(s); err != nil {
 		var r R

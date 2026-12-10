@@ -108,6 +108,54 @@ func TestPageIterator_Forward(t *testing.T) {
 			break
 		}
 	}))
+
+	t.Run("should handle record read error", should.Sync(func(t *testing.T) {
+		fsys := filetesting.New(nil)
+		dir := "dir"
+
+		const (
+			size           = 128
+			writeQueueSize = 100
+		)
+
+		sl := segment.NewList(fsys, dir, size, 1)
+		if _, err := sl.Init(); err != nil {
+			t.Error(err)
+		}
+
+		pl := pagepool.New(size, span.FragmentHeaderSize)
+		pq := pagequeue.New[*testRecord](sl, pl, writeQueueSize)
+		go pq.Run(t.Context())
+
+		numberOfRecords := 100
+
+		for i := range numberOfRecords {
+			rc := newTestRecord(100)
+			rc.SetLogSequenceNumber(logpage.NewLogSequenceNumber(uint64(i)))
+			if err := pq.Append(t.Context(), rc); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		if err := pq.Flush(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+
+		synctest.Wait()
+
+		if err := sl.Close(); err != nil {
+			t.Fatal(err)
+		}
+
+		sl = segment.NewList(fsys, dir, size, 1)
+		pi := New(sl, pl, func() *testRecordReadError { return newTestRecordReadError(100) })
+
+		for _, err := range pi.Forward(logpage.NewLogSequenceNumber(0)) {
+			if err == nil {
+				t.Fatal("should be error")
+			}
+		}
+	}))
 }
 
 func TestPageIterator_Reverse(t *testing.T) {
@@ -205,6 +253,54 @@ func TestPageIterator_Reverse(t *testing.T) {
 
 		for range pi.Reverse() {
 			break
+		}
+	}))
+
+	t.Run("should handle record read error", should.Sync(func(t *testing.T) {
+		fsys := filetesting.New(nil)
+		dir := "dir"
+
+		const (
+			size           = 80
+			writeQueueSize = 100
+		)
+
+		sl := segment.NewList(fsys, dir, size, 1)
+		if _, err := sl.Init(); err != nil {
+			t.Error(err)
+		}
+
+		pl := pagepool.New(size, span.FragmentHeaderSize)
+		pq := pagequeue.New[*testRecord](sl, pl, writeQueueSize)
+		go pq.Run(t.Context())
+
+		numberOfRecords := 100
+
+		for i := range numberOfRecords {
+			rc := newTestRecord(100)
+			rc.SetLogSequenceNumber(logpage.NewLogSequenceNumber(uint64(i)))
+			if err := pq.Append(t.Context(), rc); err != nil {
+				t.Error(err)
+			}
+		}
+
+		if err := pq.Flush(t.Context()); err != nil {
+			t.Error(err)
+		}
+
+		synctest.Wait()
+
+		if err := sl.Close(); err != nil {
+			t.Error(err)
+		}
+
+		sl = segment.NewList(fsys, dir, size, 1)
+		pi := New(sl, pl, func() *testRecordReadError { return newTestRecordReadError(100) })
+
+		for _, err := range pi.Reverse() {
+			if err == nil {
+				t.Fatal("should be error")
+			}
 		}
 	}))
 }

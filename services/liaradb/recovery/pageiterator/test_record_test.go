@@ -46,3 +46,17 @@ func (tr *testRecord) Write(w io.Writer) error {
 
 	return raw.Write(w, tr.data)
 }
+
+type testRecordReadError struct {
+	testRecord
+}
+
+func (tr *testRecordReadError) Read(r io.Reader) error {
+	return io.EOF
+}
+
+func newTestRecordReadError(size int) *testRecordReadError {
+	return &testRecordReadError{
+		data: make([]byte, size),
+	}
+}
