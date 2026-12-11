@@ -1,8 +1,11 @@
 package should
 
-import "testing"
+type T interface {
+	Error(args ...any)
+	Helper()
+}
 
-func Panic(t *testing.T, m string, p func()) {
+func Panic(t T, m string, p func()) {
 	t.Helper()
 
 	defer assertPanic(t, m)
@@ -10,7 +13,7 @@ func Panic(t *testing.T, m string, p func()) {
 	p()
 }
 
-func assertPanic(t *testing.T, m string) {
+func assertPanic(t T, m string) {
 	t.Helper()
 
 	if r := recover(); r == nil {
