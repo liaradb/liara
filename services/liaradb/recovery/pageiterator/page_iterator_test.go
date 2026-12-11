@@ -61,7 +61,7 @@ func TestPageIterator_Forward(t *testing.T) {
 
 		pl := pagepool.New(size, span.FragmentHeaderSize)
 		pq := pagequeue.New[*testRecord](sl, pl, writeQueueSize)
-		go pq.Run(t.Context())
+		go func() { _ = pq.Run(t.Context()) }()
 
 		numberOfRecords := 100
 
@@ -125,7 +125,7 @@ func TestPageIterator_Forward(t *testing.T) {
 
 		pl := pagepool.New(size, span.FragmentHeaderSize)
 		pq := pagequeue.New[*testRecord](sl, pl, writeQueueSize)
-		go pq.Run(t.Context())
+		go func() { _ = pq.Run(t.Context()) }()
 
 		numberOfRecords := 100
 
@@ -206,7 +206,7 @@ func TestPageIterator_Reverse(t *testing.T) {
 
 		pl := pagepool.New(size, span.FragmentHeaderSize)
 		pq := pagequeue.New[*testRecord](sl, pl, writeQueueSize)
-		go pq.Run(t.Context())
+		go func() { _ = pq.Run(t.Context()) }()
 
 		numberOfRecords := 100
 
@@ -272,7 +272,7 @@ func TestPageIterator_Reverse(t *testing.T) {
 
 		pl := pagepool.New(size, span.FragmentHeaderSize)
 		pq := pagequeue.New[*testRecord](sl, pl, writeQueueSize)
-		go pq.Run(t.Context())
+		go func() { _ = pq.Run(t.Context()) }()
 
 		numberOfRecords := 100
 

@@ -10,6 +10,7 @@ import (
 	"github.com/liaradb/liaradb/recovery/pagequeue"
 	"github.com/liaradb/liaradb/recovery/segment"
 	"github.com/liaradb/liaradb/util/async"
+	"github.com/liaradb/liaradb/util/gojoin"
 )
 
 const (
@@ -33,7 +34,7 @@ type RecordQueue[R pagequeue.Record] struct {
 	fs            flushStatus
 	appendReqs    AppendHandler[R]
 	flushReqs     async.CommandHandler[struct{}]
-	cancel        context.CancelFunc
+	g             gojoin.Group
 	maxRecordSize int64
 }
 
@@ -62,20 +63,16 @@ func (rq *RecordQueue[R]) Run(ctx context.Context, onClose func(error)) error {
 		return err
 	}
 
-	ctx, cancel := context.WithCancel(ctx)
-	rq.cancel = cancel
-	go func() { onClose(rq.run(ctx)) }()
-	go func() {
-		_ = rq.pq.Run(ctx)
-	}()
+	rq.g = gojoin.New(ctx)
+	rq.g.Go(rq.run)
+	rq.g.Go(rq.pq.Run)
+	go func() { onClose(rq.g.Wait()) }()
+
 	return nil
 }
 
 func (rq *RecordQueue[R]) Close() error {
-	if rq.cancel != nil {
-		rq.cancel()
-	}
-
+	rq.g.Cancel()
 	return rq.sl.Close()
 }
 

@@ -92,7 +92,7 @@ func TestPageQueue(t *testing.T) {
 
 			ps := &testPageStorage{}
 			pq := New[*testRecord](ps, pagepool.New(largePageSize, span.FragmentHeaderSize), writeQueueSize)
-			go pq.Run(t.Context())
+			go func() { _ = pq.Run(t.Context()) }()
 
 			if err := pq.Append(t.Context(), rc); err != nil {
 				t.Fatal(err)
@@ -122,7 +122,7 @@ func TestPageQueue(t *testing.T) {
 
 			ps := &testPageStorage{}
 			pq := New[*testRecord](ps, pagepool.New(largePageSize, span.FragmentHeaderSize), writeQueueSize)
-			go pq.Run(t.Context())
+			go func() { _ = pq.Run(t.Context()) }()
 
 			if err := pq.Append(t.Context(), rc); err != nil {
 				t.Fatal(err)
@@ -144,7 +144,7 @@ func TestPageQueue(t *testing.T) {
 
 			ps := &testPageStorage{}
 			pq := New[*testRecord](ps, pagepool.New(largePageSize, span.FragmentHeaderSize), writeQueueSize)
-			go pq.Run(t.Context())
+			go func() { _ = pq.Run(t.Context()) }()
 
 			for range 6 {
 				if err := pq.Append(t.Context(), rc); err != nil {
@@ -176,7 +176,7 @@ func TestPageQueue(t *testing.T) {
 
 			ps := &testPageStorage{}
 			pq := New[*testRecord](ps, pagepool.New(largePageSize, span.FragmentHeaderSize), writeQueueSize)
-			go pq.Run(t.Context())
+			go func() { _ = pq.Run(t.Context()) }()
 
 			for range 6 {
 				if err := pq.Append(t.Context(), rc); err != nil {
@@ -209,7 +209,7 @@ func TestPageQueue(t *testing.T) {
 
 			ps := &testPageStorage{}
 			pq := New[*testRecord](ps, pagepool.New(largePageSize, span.FragmentHeaderSize), writeQueueSize)
-			go pq.Run(t.Context())
+			go func() { _ = pq.Run(t.Context()) }()
 
 			for range 6 {
 				if err := pq.Append(t.Context(), rc); err != nil {
