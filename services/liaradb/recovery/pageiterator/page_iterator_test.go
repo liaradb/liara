@@ -9,6 +9,7 @@ import (
 	"github.com/liaradb/liaradb/recovery/pagequeue"
 	"github.com/liaradb/liaradb/recovery/segment"
 	"github.com/liaradb/liaradb/recovery/span"
+	"github.com/liaradb/liaradb/util/gojoin"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 	"github.com/liaradb/liaradb/util/testing/should"
 )
@@ -61,7 +62,9 @@ func TestPageIterator_Forward(t *testing.T) {
 
 		pl := pagepool.New(size, span.FragmentHeaderSize)
 		pq := pagequeue.New[*testRecord](sl, pl, writeQueueSize)
-		go func() { _ = pq.Run(t.Context()) }()
+
+		g := gojoin.New(t.Context())
+		g.Go(pq.Run)
 
 		numberOfRecords := 100
 
@@ -78,6 +81,10 @@ func TestPageIterator_Forward(t *testing.T) {
 		}
 
 		synctest.Wait()
+		g.Cancel()
+		if err := g.Wait(); err != nil {
+			t.Fatal(err)
+		}
 
 		if err := sl.Close(); err != nil {
 			t.Fatal(err)
@@ -125,7 +132,9 @@ func TestPageIterator_Forward(t *testing.T) {
 
 		pl := pagepool.New(size, span.FragmentHeaderSize)
 		pq := pagequeue.New[*testRecord](sl, pl, writeQueueSize)
-		go func() { _ = pq.Run(t.Context()) }()
+
+		g := gojoin.New(t.Context())
+		g.Go(pq.Run)
 
 		numberOfRecords := 100
 
@@ -142,6 +151,10 @@ func TestPageIterator_Forward(t *testing.T) {
 		}
 
 		synctest.Wait()
+		g.Cancel()
+		if err := g.Wait(); err != nil {
+			t.Fatal(err)
+		}
 
 		if err := sl.Close(); err != nil {
 			t.Fatal(err)
@@ -206,7 +219,9 @@ func TestPageIterator_Reverse(t *testing.T) {
 
 		pl := pagepool.New(size, span.FragmentHeaderSize)
 		pq := pagequeue.New[*testRecord](sl, pl, writeQueueSize)
-		go func() { _ = pq.Run(t.Context()) }()
+
+		g := gojoin.New(t.Context())
+		g.Go(pq.Run)
 
 		numberOfRecords := 100
 
@@ -223,6 +238,10 @@ func TestPageIterator_Reverse(t *testing.T) {
 		}
 
 		synctest.Wait()
+		g.Cancel()
+		if err := g.Wait(); err != nil {
+			t.Fatal(err)
+		}
 
 		if err := sl.Close(); err != nil {
 			t.Error(err)
@@ -272,7 +291,9 @@ func TestPageIterator_Reverse(t *testing.T) {
 
 		pl := pagepool.New(size, span.FragmentHeaderSize)
 		pq := pagequeue.New[*testRecord](sl, pl, writeQueueSize)
-		go func() { _ = pq.Run(t.Context()) }()
+
+		g := gojoin.New(t.Context())
+		g.Go(pq.Run)
 
 		numberOfRecords := 100
 
@@ -289,6 +310,10 @@ func TestPageIterator_Reverse(t *testing.T) {
 		}
 
 		synctest.Wait()
+		g.Cancel()
+		if err := g.Wait(); err != nil {
+			t.Fatal(err)
+		}
 
 		if err := sl.Close(); err != nil {
 			t.Error(err)

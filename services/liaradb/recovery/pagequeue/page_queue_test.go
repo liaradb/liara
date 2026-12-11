@@ -11,6 +11,7 @@ import (
 	"github.com/liaradb/liaradb/recovery/pagepool"
 	"github.com/liaradb/liaradb/recovery/pagequeue/writequeue"
 	"github.com/liaradb/liaradb/recovery/span"
+	"github.com/liaradb/liaradb/util/gojoin"
 )
 
 func TestPageQueue(t *testing.T) {
@@ -92,7 +93,9 @@ func TestPageQueue(t *testing.T) {
 
 			ps := &testPageStorage{}
 			pq := New[*testRecord](ps, pagepool.New(largePageSize, span.FragmentHeaderSize), writeQueueSize)
-			go func() { _ = pq.Run(t.Context()) }()
+
+			g := gojoin.New(t.Context())
+			g.Go(pq.Run)
 
 			if err := pq.Append(t.Context(), rc); err != nil {
 				t.Fatal(err)
@@ -103,6 +106,10 @@ func TestPageQueue(t *testing.T) {
 			}
 
 			synctest.Wait()
+			g.Cancel()
+			if err := g.Wait(); err != nil {
+				t.Fatal(err)
+			}
 
 			if ps.syncCount != 0 {
 				t.Errorf("incorrect sync count: %v, expected: %v", ps.syncCount, 0)
@@ -122,7 +129,9 @@ func TestPageQueue(t *testing.T) {
 
 			ps := &testPageStorage{}
 			pq := New[*testRecord](ps, pagepool.New(largePageSize, span.FragmentHeaderSize), writeQueueSize)
-			go func() { _ = pq.Run(t.Context()) }()
+
+			g := gojoin.New(t.Context())
+			g.Go(pq.Run)
 
 			if err := pq.Append(t.Context(), rc); err != nil {
 				t.Fatal(err)
@@ -132,6 +141,11 @@ func TestPageQueue(t *testing.T) {
 
 			if err := pq.Flush(t.Context()); err == nil {
 				t.Error("should return error")
+			}
+
+			g.Cancel()
+			if err := g.Wait(); err != nil {
+				t.Fatal(err)
 			}
 		})
 	})
@@ -144,7 +158,9 @@ func TestPageQueue(t *testing.T) {
 
 			ps := &testPageStorage{}
 			pq := New[*testRecord](ps, pagepool.New(largePageSize, span.FragmentHeaderSize), writeQueueSize)
-			go func() { _ = pq.Run(t.Context()) }()
+
+			g := gojoin.New(t.Context())
+			g.Go(pq.Run)
 
 			for range 6 {
 				if err := pq.Append(t.Context(), rc); err != nil {
@@ -157,6 +173,10 @@ func TestPageQueue(t *testing.T) {
 			}
 
 			synctest.Wait()
+			g.Cancel()
+			if err := g.Wait(); err != nil {
+				t.Fatal(err)
+			}
 
 			if ps.syncCount != 0 {
 				t.Errorf("incorrect sync count: %v, expected: %v", ps.syncCount, 0)
@@ -176,7 +196,9 @@ func TestPageQueue(t *testing.T) {
 
 			ps := &testPageStorage{}
 			pq := New[*testRecord](ps, pagepool.New(largePageSize, span.FragmentHeaderSize), writeQueueSize)
-			go func() { _ = pq.Run(t.Context()) }()
+
+			g := gojoin.New(t.Context())
+			g.Go(pq.Run)
 
 			for range 6 {
 				if err := pq.Append(t.Context(), rc); err != nil {
@@ -198,6 +220,11 @@ func TestPageQueue(t *testing.T) {
 			if err := pq.Flush(t.Context()); err != nil {
 				t.Error(err)
 			}
+
+			g.Cancel()
+			if err := g.Wait(); err != nil {
+				t.Fatal(err)
+			}
 		})
 	})
 
@@ -209,7 +236,9 @@ func TestPageQueue(t *testing.T) {
 
 			ps := &testPageStorage{}
 			pq := New[*testRecord](ps, pagepool.New(largePageSize, span.FragmentHeaderSize), writeQueueSize)
-			go func() { _ = pq.Run(t.Context()) }()
+
+			g := gojoin.New(t.Context())
+			g.Go(pq.Run)
 
 			for range 6 {
 				if err := pq.Append(t.Context(), rc); err != nil {
@@ -221,6 +250,11 @@ func TestPageQueue(t *testing.T) {
 			// if c := pq.Count(); c != 1 {
 			// 	t.Errorf("incorrect count: %v, expected: %v", c, 1)
 			// }
+
+			g.Cancel()
+			if err := g.Wait(); err != nil {
+				t.Fatal(err)
+			}
 		})
 	})
 }
