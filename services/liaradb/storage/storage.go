@@ -8,6 +8,7 @@ import (
 	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/storage/pool"
 	"github.com/liaradb/liaradb/util/async"
+	"github.com/liaradb/liaradb/util/iterator"
 )
 
 type Storage struct {
@@ -182,18 +183,7 @@ func (s *Storage) returnBuffer(b *Buffer) {
 }
 
 func (s Storage) drain() iter.Seq[*pool.Buffer] {
-	return func(yield func(*pool.Buffer) bool) {
-		for {
-			select {
-			case b := <-s.returns:
-				if !yield(b) {
-					return
-				}
-			default:
-				return
-			}
-		}
-	}
+	return iterator.Drain(s.returns)
 }
 
 func (s Storage) getBufferFromReturns(ctx context.Context) (*pool.Buffer, error) {
