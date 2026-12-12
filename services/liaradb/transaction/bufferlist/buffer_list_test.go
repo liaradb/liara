@@ -9,7 +9,33 @@ import (
 )
 
 func TestBufferList(t *testing.T) {
-	storagetesting.SyncTest(t, 2, 1024, func(t *testing.T, s storagetesting.Storage) {
+	t.Parallel()
+
+	t.Run("should pin", storagetesting.Sync(1, 1024, func(t *testing.T, s storagetesting.Storage) {
+		ctx := t.Context()
+		bl := NewBufferList(s.Storage)
+
+		fn := link.NewFileName("testfile")
+
+		b, err := bl.Pin(ctx, fn.FileBlockID(1))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer b.Release()
+
+		if i := b.FileBlockID().BlockID(); i != 1 {
+			t.Errorf("incorrect result: expected %v, recieved %v", 1, i)
+		}
+		if p := b.Pins(); p != 1 {
+			t.Errorf("incorrect pins: %v, expected: %v", p, 1)
+		}
+
+		if r := b.Reads(); r != 1 {
+			t.Errorf("incorrect reads: %v, expected: %v", r, 1)
+		}
+	}))
+
+	t.Run("should pin again", storagetesting.Sync(2, 1024, func(t *testing.T, s storagetesting.Storage) {
 		ctx := t.Context()
 		bl := NewBufferList(s.Storage)
 
@@ -59,11 +85,9 @@ func TestBufferList(t *testing.T) {
 		if r := b1.Reads(); r != 1 {
 			t.Errorf("incorrect reads: %v, expected: %v", r, 1)
 		}
-	})
-}
+	}))
 
-func TestBufferList_Pin(t *testing.T) {
-	storagetesting.SyncTest(t, 200, 1024, func(t *testing.T, s storagetesting.Storage) {
+	t.Run("should pin next and current", storagetesting.Sync(200, 1024, func(t *testing.T, s storagetesting.Storage) {
 		tx := NewBufferList(s.Storage)
 		defer tx.Release()
 
@@ -114,5 +138,5 @@ func TestBufferList_Pin(t *testing.T) {
 		if v := c1.FileBlockID(); v != fbid1 {
 			t.Errorf("incorrect block: %v, expected: %v", v, fbid1)
 		}
-	})
+	}))
 }

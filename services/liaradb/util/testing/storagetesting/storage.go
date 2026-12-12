@@ -37,6 +37,10 @@ func SyncTest(t *testing.T, max int, bs int16, f func(*testing.T, Storage)) {
 	})
 }
 
+func Sync(max int, bs int16, f func(*testing.T, Storage)) func(*testing.T) {
+	return func(t *testing.T) { SyncTest(t, max, bs, f) }
+}
+
 func CreateStorage(t *testing.T, max int, bs int16) *storage.Storage {
 	t.Helper()
 
