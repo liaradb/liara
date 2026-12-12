@@ -583,6 +583,67 @@ func TestStorage_FlushUnpinned(t *testing.T) {
 			t.Fatal("should return error")
 		}
 	}))
+
+	t.Run("should handle re-pinned while flushing", should.Sync(func(t *testing.T) {
+		s, _, _ := createStorageAndFileSystem(t, 2, 16, 2*time.Second)
+		// fsys := fs.FSYS().(*filetesting.FileSystem)
+		ctx := t.Context()
+
+		fn := link.NewFileName("testfile")
+		b0, err := s.Request(ctx, fn.FileBlockID(0))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		b0.Fill([]byte{1})
+		if !b0.Dirty() {
+			t.Error("should be dirty")
+		}
+
+		b1, err := s.Request(ctx, fn.FileBlockID(1))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		b1.Fill([]byte{1})
+		if !b1.Dirty() {
+			t.Error("should be dirty")
+		}
+
+		b0.Release()
+		b1.Release()
+
+		synctest.Wait()
+
+		wg := sync.WaitGroup{}
+
+		wg.Go(func() {
+			time.Sleep(1 * time.Second)
+
+			b1, err := s.Request(ctx, fn.FileBlockID(1))
+			if err != nil {
+				panic(err)
+			}
+
+			time.Sleep(2 * time.Second)
+
+			b1.Release()
+		})
+
+		if err := s.FlushUnpinned(ctx); err != nil {
+			t.Fatal(err)
+		}
+
+		if b0.Dirty() {
+			t.Error("should not be dirty")
+		}
+
+		if !b1.Dirty() {
+			t.Error("should be dirty")
+		}
+
+		wg.Wait()
+	}))
 }
 
 func TestStorage_Request__AlreadyLoaded(t *testing.T) {

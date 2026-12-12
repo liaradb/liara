@@ -69,10 +69,6 @@ func TestBuffer_Load(t *testing.T) {
 		want := []byte{1, 2, 3, 4}
 		b0.Fill(want)
 
-		if err := b0.Flush(); err != nil {
-			t.Fatal(err)
-		}
-
 		b0.Release()
 
 		b1, err := p.GetBuffer(ctx, NewQueryNext(fn))
@@ -189,6 +185,56 @@ func TestBuffer_Clear(t *testing.T) {
 		}
 
 		if raw := b.Raw(); !slices.Equal(raw, empty) {
+			t.Errorf("incorrect data: %v, expected: %v", raw, empty)
+		}
+
+		b.Release()
+
+		synctest.Wait()
+	})
+}
+
+func TestBuffer_Flush(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		p := createPool(t, 2, 8)
+		b := createBuffer(t, p)
+
+		base := []byte{1, 2, 3, 4, 5, 6, 7, 8}
+		empty := make([]byte, 8)
+
+		data := slices.Clone(base)
+		b.Fill(base)
+
+		if !b.Dirty() {
+			t.Error("should be dirty")
+		}
+
+		if s := b.Status(); s != BufferStatusDirty {
+			t.Errorf("incorrect status: %v, expected: %v", s, BufferStatusDirty)
+		}
+
+		if !slices.Equal(data, base) {
+			t.Error("should not change data")
+		}
+
+		if err := b.Flush(); err != nil {
+			t.Fatal(err)
+		}
+
+		if b.Dirty() {
+			t.Error("should not be dirty")
+		}
+
+		if s := b.Status(); s != BufferStatusLoaded {
+			t.Errorf("incorrect status: %v, expected: %v", s, BufferStatusLoaded)
+		}
+
+		if !slices.Equal(data, base) {
+			t.Error("should not change data")
+		}
+
+		if raw := b.Raw(); !slices.Equal(raw, data) {
 			t.Errorf("incorrect data: %v, expected: %v", raw, empty)
 		}
 
