@@ -20,7 +20,7 @@ import (
 
 func TestStorage(t *testing.T) {
 	t.Parallel()
-	synctest.Test(t, func(t *testing.T) {
+	t.Run("should request buffers", should.Sync(func(t *testing.T) {
 		s := createStorage(t, 2, 16)
 		ctx := t.Context()
 
@@ -97,7 +97,37 @@ func TestStorage(t *testing.T) {
 		if r := b0.Reads(); r != 1 {
 			t.Errorf("incorrect reads: %v, expected: %v", r, 1)
 		}
-	})
+	}))
+
+	t.Run("should handle canceled contexts", should.Sync(func(t *testing.T) {
+		s, _, _ := createStorageAndFileSystem(t, 1, 32, 0)
+		ctx, cancel := context.WithTimeout(t.Context(), 1*time.Second)
+		defer cancel()
+
+		fn := link.NewFileName("testfile")
+		fbid0 := fn.FileBlockID(0)
+		fbid1 := fn.FileBlockID(1)
+
+		// Request Buffer 0
+		b0, err := s.Request(ctx, fbid0)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		wg := sync.WaitGroup{}
+		wg.Go(func() {
+			time.Sleep(2 * time.Second)
+			b0.Release()
+		})
+
+		// Request Buffer 1
+		_, err = s.Request(ctx, fbid1)
+		if err == nil {
+			t.Fatal("should return error")
+		}
+
+		wg.Wait()
+	}))
 }
 
 func TestStorage_Run(t *testing.T) {
@@ -433,9 +463,10 @@ func TestStorage_Reads(t *testing.T) {
 	})
 }
 
-func TestStorage_Load__Error(t *testing.T) {
+func TestStorage_Load(t *testing.T) {
 	t.Parallel()
-	synctest.Test(t, func(t *testing.T) {
+
+	t.Run("should handle file errors", should.Sync(func(t *testing.T) {
 		s, fsys, _ := createStorageAndFileSystem(t, 1, 32, 0)
 		ctx := t.Context()
 
@@ -468,7 +499,7 @@ func TestStorage_Load__Error(t *testing.T) {
 		b1.Release()
 
 		synctest.Wait()
-	})
+	}))
 }
 
 func TestStorage_FlushUnpinned(t *testing.T) {
