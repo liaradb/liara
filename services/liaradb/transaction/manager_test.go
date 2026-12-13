@@ -16,32 +16,67 @@ import (
 
 func TestManager(t *testing.T) {
 	t.Parallel()
-	synctest.Test(t, testManager)
+	synctest.Test(t, func(t *testing.T) {
+		m, _ := createManager(t)
+		ctx := t.Context()
+
+		tx0, err := m.Next(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var tid0 = record.NewTransactionID(1)
+		if i := tx0.ID(); i != tid0 {
+			t.Errorf("id does not match: %v, expected: %v", i, tid0)
+		}
+
+		tx1, err := m.Next(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var tid1 = record.NewTransactionID(2)
+		if i := tx1.ID(); i != tid1 {
+			t.Errorf("id does not match: %v, expected: %v", i, tid1)
+		}
+	})
 }
 
-func testManager(t *testing.T) {
-	m, _ := createManager(t)
-	ctx := t.Context()
+func TestManager_Active(t *testing.T) {
+	t.Parallel()
+	synctest.Test(t, func(t *testing.T) {
+		m, _ := createManager(t)
+		ctx := t.Context()
 
-	tx0, err := m.Next(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
+		tx0, err := m.Next(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
 
-	var tid0 = record.NewTransactionID(1)
-	if i := tx0.ID(); i != tid0 {
-		t.Errorf("id does not match: %v, expected: %v", i, tid0)
-	}
+		active := m.Active()
 
-	tx1, err := m.Next(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
+		if l := len(active); l != 1 {
+			t.Errorf("incorrect length: %v, expected: %v", l, 1)
+		}
 
-	var tid1 = record.NewTransactionID(2)
-	if i := tx1.ID(); i != tid1 {
-		t.Errorf("id does not match: %v, expected: %v", i, tid1)
-	}
+		if !slices.Contains(active, tx0.ID()) {
+			t.Errorf("should include: %v", tx0.ID())
+		}
+
+		if err := tx0.Run(ctx, func() error {
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		synctest.Wait()
+
+		active = m.Active()
+
+		if l := len(active); l != 0 {
+			t.Errorf("incorrect length: %v, expected: %v", l, 0)
+		}
+	})
 }
 
 func createManager(t *testing.T) (*Manager, *log.Log) {
@@ -128,43 +163,4 @@ func iterateLog(t *testing.T, fsys filecache.FileSystem, dir string) iter.Seq[*r
 func createFiles() (filecache.FileSystem, string) {
 	// return &disk.FileSystem{}, t.TempDir()
 	return filetesting.New(nil), "."
-}
-
-func TestManager_Active(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, testManager_ActiveTestManager_Active)
-}
-
-func testManager_ActiveTestManager_Active(t *testing.T) {
-	m, _ := createManager(t)
-	ctx := t.Context()
-
-	tx0, err := m.Next(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	active := m.Active()
-
-	if l := len(active); l != 1 {
-		t.Errorf("incorrect length: %v, expected: %v", l, 1)
-	}
-
-	if !slices.Contains(active, tx0.ID()) {
-		t.Errorf("should include: %v", tx0.ID())
-	}
-
-	if err := tx0.Run(ctx, func() error {
-		return nil
-	}); err != nil {
-		t.Fatal(err)
-	}
-
-	synctest.Wait()
-
-	active = m.Active()
-
-	if l := len(active); l != 0 {
-		t.Errorf("incorrect length: %v, expected: %v", l, 0)
-	}
 }
