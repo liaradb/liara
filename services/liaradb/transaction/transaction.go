@@ -18,7 +18,6 @@ type Transaction struct {
 	log            *log.Log
 	bufferList     *bufferlist.BufferList
 	concurrencyMgr *locktable.ConcurrencyMgr[ItemID]
-	forceRollback  bool
 	manager        *Manager
 }
 
@@ -101,10 +100,6 @@ func (t *Transaction) run[R any](
 		return r, errors.Join(err, t.rollback(ctx))
 	}
 
-	if t.forceRollback {
-		return r, t.rollback(ctx)
-	}
-
 	return r, t.commit(ctx)
 }
 
@@ -121,11 +116,7 @@ func (t *Transaction) commit(ctx context.Context) error {
 
 func (t *Transaction) rollback(ctx context.Context) error {
 	_, err := t.log.Rollback(ctx, t.id)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return err
 }
 
 func (t *Transaction) Append(

@@ -1,14 +1,18 @@
 package transaction
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"testing"
 	"testing/synctest"
 
+	"github.com/liaradb/liaradb/domain/infrastructure/tenantfolder"
+	"github.com/liaradb/liaradb/domain/value"
 	"github.com/liaradb/liaradb/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/transaction/record"
+	"github.com/liaradb/liaradb/util/testing/should"
 	"github.com/liaradb/liaradb/util/testing/storagetesting"
 )
 
@@ -84,6 +88,21 @@ func TestTransaction_Run(t *testing.T) {
 			}
 		})
 	})
+
+	t.Run("should return error on canceled context", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t)
+		tx, err := m.Next(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		if err := tx.Run(ctx, func() error { return nil }); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
 }
 
 func TestTransaction_RunResult(t *testing.T) {
@@ -162,6 +181,21 @@ func TestTransaction_RunResult(t *testing.T) {
 			}
 		})
 	})
+
+	t.Run("should return error on canceled context", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t)
+		tx, err := m.Next(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		if _, err := tx.RunResult(ctx, func() (int, error) { return 0, nil }); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
 }
 
 func TestTransaction_Append(t *testing.T) {
@@ -394,4 +428,36 @@ func TestTransaction_Pin(t *testing.T) {
 			t.Errorf("incorrect block: %v, expected: %v", v, fbid1)
 		}
 	})
+}
+
+func TestTransaction__Lock(t *testing.T) {
+	t.Parallel()
+
+	t.Run("should x lock", storagetesting.Sync(200, 1024, func(t *testing.T, s storagetesting.Storage) {
+		m, _ := createManager(t)
+		tx, err := m.Next(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		tn := tenantfolder.NewTenantFolder(value.DefaultTenantID).Tenant()
+
+		if err := tx.XLock(t.Context(), tn, "xlocked"); err != nil {
+			t.Fatal(err)
+		}
+	}))
+
+	t.Run("should s lock", storagetesting.Sync(200, 1024, func(t *testing.T, s storagetesting.Storage) {
+		m, _ := createManager(t)
+		tx, err := m.Next(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		tn := tenantfolder.NewTenantFolder(value.DefaultTenantID).Tenant()
+
+		if err := tx.SLock(t.Context(), tn, "xlocked"); err != nil {
+			t.Fatal(err)
+		}
+	}))
 }
