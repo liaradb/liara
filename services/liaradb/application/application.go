@@ -33,9 +33,7 @@ const (
 	inSize      = 100
 )
 
-func New(conf configuration) *Application {
-	fsys := filecache.New()
-
+func New(conf configuration, fsys *filecache.Cache) *Application {
 	s := storage.New(
 		fsys,
 		conf.Buffers,

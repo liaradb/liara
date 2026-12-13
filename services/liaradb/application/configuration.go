@@ -15,6 +15,6 @@ type configuration struct {
 	Directory      string `yaml:"directory" config:"DIRECTORY"`
 }
 
-func LoadConfig() (configuration, error) {
-	return config.ReadConfigFile[configuration](os.DirFS("."), "config.yml")
+func LoadConfig(dir string) (configuration, error) {
+	return config.ReadConfigFile[configuration](os.DirFS(dir), "config.yml")
 }

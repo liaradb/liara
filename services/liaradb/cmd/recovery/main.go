@@ -25,7 +25,7 @@ func main() {
 }
 
 func run() error {
-	conf, err := application.LoadConfig()
+	conf, err := application.LoadConfig(".")
 	if err != nil {
 		return err
 	}
