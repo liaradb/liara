@@ -60,5 +60,6 @@ func (ts *testTenantService) Rename(ctx context.Context, cmd command.RenameTenan
 		return baseerror.ErrNotFound
 	}
 
-	return t.Rename(cmd.TenantName)
+	t.Rename(cmd.TenantName)
+	return nil
 }

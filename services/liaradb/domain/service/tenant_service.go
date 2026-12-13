@@ -60,10 +60,7 @@ func (ts *TenantService) Rename(ctx context.Context, cmd command.RenameTenant) e
 			return err
 		}
 
-		if err := tnt.Rename(cmd.TenantName); err != nil {
-			return err
-		}
-
+		tnt.Rename(cmd.TenantName)
 		return ts.tc.Replace(ctx, tx, tnt)
 	})
 }

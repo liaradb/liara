@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"testing/synctest"
@@ -16,70 +17,376 @@ import (
 	"github.com/liaradb/liaradb/domain/infrastructure/keyvalue"
 	"github.com/liaradb/liaradb/domain/infrastructure/outbox"
 	"github.com/liaradb/liaradb/domain/infrastructure/tenant"
+	"github.com/liaradb/liaradb/domain/query"
 	"github.com/liaradb/liaradb/domain/value"
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage"
 	"github.com/liaradb/liaradb/transaction"
 	"github.com/liaradb/liaradb/transaction/log"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
+	"github.com/liaradb/liaradb/util/testing/should"
 	"github.com/liaradb/liaradb/util/testing/storagetesting"
 )
 
 func TestEventService_Append(t *testing.T) {
 	t.Parallel()
-	synctest.Test(t, testEventService_Append)
-}
 
-func testEventService_Append(t *testing.T) {
-	m, _ := createManager(t, 1024, 1024)
-	ic := indexed.New(heap.New())
-	ts := tenant.New(ic)
-	es := NewEventService(m,
-		ts,
-		idempotency.New(ic),
-		eventlog.New(ic),
-		keyvalue.New(ic),
-		outbox.New(ic))
+	t.Run("should append", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := tenant.New(ic)
+		es := NewEventService(m,
+			ts,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
 
-	tid := initTenant(t, m, ts)
-	aggregateID := value.NewAggregateID(uuid.NewV7().String())
-	if err := es.Append(t.Context(), command.AppendEvent{
-		TenantID: tid,
-		Events: []command.EventOptions{{
+		tid := initTenant(t, m, ts)
+		aggregateName := value.NewAggregateName("example")
+		aggregateID := value.NewAggregateID(uuid.NewV7().String())
+
+		eos := []command.EventOptions{{
 			// ID:         value.NewEventID(),
-			AggregateName: value.NewAggregateName("example"),
+			AggregateName: aggregateName,
 			AggregateID:   aggregateID,
 			Version:       value.NewVersion(1),
-		}},
-	}); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := es.Append(t.Context(), command.AppendEvent{
-		TenantID: tid,
-		Events: []command.EventOptions{{
+		}, {
 			// ID:         value.NewEventID(),
-			AggregateName: value.NewAggregateName("example"),
+			AggregateName: aggregateName,
 			AggregateID:   aggregateID,
 			Version:       value.NewVersion(2),
-		}},
-	}); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := es.Append(t.Context(), command.AppendEvent{
-		TenantID: tid,
-		Events: []command.EventOptions{{
+		}, {
 			// ID:         value.NewEventID(),
-			AggregateName: value.NewAggregateName("example"),
+			AggregateName: aggregateName,
 			AggregateID:   aggregateID,
 			Version:       value.NewVersion(3),
-		}},
-	}); err != nil {
-		t.Fatal(err)
-	}
+		}}
 
-	synctest.Wait()
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events:   eos[0:1],
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events:   eos[1:2],
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events:   eos[2:3],
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		c := 0
+		for e, err := range es.Get(t.Context(), tid, value.NewPartitionID(0), aggregateID) {
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			eo := eos[c]
+
+			if aggregateID, want := e.AggregateID(), eo.AggregateID; aggregateID != want {
+				t.Errorf("incorrect aggregate id: %v, expected: %v", aggregateID, want)
+			}
+			if aggregateName, want := e.AggregateName(), eo.AggregateName; aggregateName != want {
+				t.Errorf("incorrect aggregate name: %v, expected: %v", aggregateName, want)
+			}
+			if v, want := e.Version(), eo.Version; v != want {
+				t.Errorf("incorrect version: %v, expected: %v", v, want)
+			}
+
+			c++
+		}
+
+		for range es.Get(t.Context(), tid, value.NewPartitionID(0), aggregateID) {
+			break
+		}
+	}))
+
+	t.Run("should append using default tenant id", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := tenant.New(ic)
+		es := NewEventService(m,
+			ts,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		tid := initTenant(t, m, ts)
+		aggregateName := value.NewAggregateName("example")
+		aggregateID := value.NewAggregateID(uuid.NewV7().String())
+
+		eos := []command.EventOptions{{
+			// ID:         value.NewEventID(),
+			AggregateName: aggregateName,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(1),
+		}, {
+			// ID:         value.NewEventID(),
+			AggregateName: aggregateName,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(2),
+		}, {
+			// ID:         value.NewEventID(),
+			AggregateName: aggregateName,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(3),
+		}}
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			Events: eos[0:1],
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			Events: eos[1:2],
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			Events: eos[2:3],
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		c := 0
+		for e, err := range es.Get(t.Context(), value.DefaultTenantID, value.NewPartitionID(0), aggregateID) {
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			eo := eos[c]
+
+			if aggregateID, want := e.AggregateID(), eo.AggregateID; aggregateID != want {
+				t.Errorf("incorrect aggregate id: %v, expected: %v", aggregateID, want)
+			}
+			if aggregateName, want := e.AggregateName(), eo.AggregateName; aggregateName != want {
+				t.Errorf("incorrect aggregate name: %v, expected: %v", aggregateName, want)
+			}
+			if v, want := e.Version(), eo.Version; v != want {
+				t.Errorf("incorrect version: %v, expected: %v", v, want)
+			}
+
+			c++
+		}
+
+		for range es.Get(t.Context(), tid, value.NewPartitionID(0), aggregateID) {
+			break
+		}
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		c = 0
+		for _, err := range es.Get(ctx, value.DefaultTenantID, value.NewPartitionID(0), aggregateID) {
+			if err == nil {
+				t.Fatal("should return error")
+			}
+			c++
+		}
+		if c != 1 {
+			t.Errorf("incorrect count: %v, expected: %v", c, 1)
+		}
+	}))
+
+	t.Run("should not append using unknown tenant id", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := tenant.New(ic)
+		es := NewEventService(m,
+			ts,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		aggregateName := value.NewAggregateName("example")
+		aggregateID := value.NewAggregateID(uuid.NewV7().String())
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: value.NewTenantID(),
+			Events: []command.EventOptions{{
+				// ID:         value.NewEventID(),
+				AggregateName: aggregateName,
+				AggregateID:   aggregateID,
+				Version:       value.NewVersion(1),
+			}},
+		}); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
+
+	t.Run("should not append existing versions", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := tenant.New(ic)
+		es := NewEventService(m,
+			ts,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		tid := initTenant(t, m, ts)
+		aggregateName := value.NewAggregateName("example")
+		aggregateID := value.NewAggregateID(uuid.NewV7().String())
+
+		eos := []command.EventOptions{{
+			// ID:         value.NewEventID(),
+			AggregateName: aggregateName,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(1),
+		}}
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events:   eos[0:1],
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events:   eos[0:1],
+		}); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
+
+	t.Run("should not append existing versions in same transaction", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := tenant.New(ic)
+		es := NewEventService(m,
+			ts,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		tid := initTenant(t, m, ts)
+		aggregateName := value.NewAggregateName("example")
+		aggregateID := value.NewAggregateID(uuid.NewV7().String())
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events: []command.EventOptions{{
+				// ID:         value.NewEventID(),
+				AggregateName: aggregateName,
+				AggregateID:   aggregateID,
+				Version:       value.NewVersion(1),
+			}, {
+				// ID:         value.NewEventID(),
+				AggregateName: aggregateName,
+				AggregateID:   aggregateID,
+				Version:       value.NewVersion(1),
+			}},
+		}); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
+
+	t.Run("should skip append if request id is present", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := tenant.New(ic)
+		es := NewEventService(m,
+			ts,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		tid := initTenant(t, m, ts)
+		aggregateName := value.NewAggregateName("example")
+		aggregateID := value.NewAggregateID(uuid.NewV7().String())
+		rqid := value.NewRequestID()
+
+		eos := []command.EventOptions{{
+			// ID:         value.NewEventID(),
+			AggregateName: aggregateName,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(1),
+		}}
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID:  tid,
+			RequestID: &rqid,
+			Events:    eos[0:1],
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID:  tid,
+			RequestID: &rqid,
+			Events:    eos[0:1],
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}))
+
+	t.Run("should not append if context is canceled", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := tenant.New(ic)
+		es := NewEventService(m,
+			ts,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		tid := initTenant(t, m, ts)
+		aggregateName := value.NewAggregateName("example")
+		aggregateID := value.NewAggregateID(uuid.NewV7().String())
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		if err := es.Append(ctx, command.AppendEvent{
+			TenantID: tid,
+			Events: []command.EventOptions{{
+				// ID:         value.NewEventID(),
+				AggregateName: aggregateName,
+				AggregateID:   aggregateID,
+				Version:       value.NewVersion(1),
+			}},
+		}); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
+
+	t.Run("should not append if context is canceled", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := tenant.New(ic)
+		es := NewEventService(m,
+			ts,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		tid := initTenant(t, m, ts)
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+		}); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
 }
 
 func TestEventService_Append__Large(t *testing.T) {
@@ -164,6 +471,102 @@ func testEventService_Append__Invalid(t *testing.T) {
 	}
 
 	synctest.Wait()
+}
+
+func TestEventService_TestIdempotency(t *testing.T) {
+	t.Parallel()
+
+	t.Run("should return true if not present", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := tenant.New(ic)
+		es := NewEventService(m,
+			ts,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		tid := initTenant(t, m, ts)
+		rqid := value.NewRequestID()
+
+		if ok, err := es.TestIdempotency(t.Context(), query.TestIdempotency{
+			TenantID:  tid,
+			RequestID: rqid,
+		}); err != nil {
+			t.Fatal(err)
+		} else if !ok {
+			t.Error("should return true")
+		}
+	}))
+
+	t.Run("should return false if not present", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := tenant.New(ic)
+		es := NewEventService(m,
+			ts,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		tid := initTenant(t, m, ts)
+		aggregateName := value.NewAggregateName("example")
+		aggregateID := value.NewAggregateID(uuid.NewV7().String())
+		rqid := value.NewRequestID()
+
+		eos := []command.EventOptions{{
+			// ID:         value.NewEventID(),
+			AggregateName: aggregateName,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(1),
+		}}
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID:  tid,
+			RequestID: &rqid,
+			Events:    eos[0:1],
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		if ok, err := es.TestIdempotency(t.Context(), query.TestIdempotency{
+			TenantID:  tid,
+			RequestID: rqid,
+		}); err != nil {
+			t.Fatal(err)
+		} else if ok {
+			t.Error("should return false")
+		}
+	}))
+
+	t.Run("should return error if context is canceled", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := tenant.New(ic)
+		es := NewEventService(m,
+			ts,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		tid := initTenant(t, m, ts)
+		rqid := value.NewRequestID()
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		if ok, err := es.TestIdempotency(ctx, query.TestIdempotency{
+			TenantID:  tid,
+			RequestID: rqid,
+		}); err == nil {
+			t.Fatal("should return error")
+		} else if ok {
+			t.Error("should return false")
+		}
+	}))
 }
 
 func initTenant(t *testing.T, m *transaction.Manager, ts *tenant.Tenant) value.TenantID {

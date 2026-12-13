@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"slices"
 	"strings"
 	"testing"
@@ -12,12 +13,13 @@ import (
 	"github.com/liaradb/liaradb/domain/entity"
 	"github.com/liaradb/liaradb/domain/infrastructure/tenant"
 	"github.com/liaradb/liaradb/domain/value"
+	"github.com/liaradb/liaradb/util/testing/should"
 )
 
 func TestTenantService_Create(t *testing.T) {
 	t.Parallel()
 
-	synctest.Test(t, func(t *testing.T) {
+	t.Run("should create", should.Sync(func(t *testing.T) {
 		m, _ := createManager(t, 1024, 1024)
 		ic := indexed.New(heap.New())
 		ts := NewTenantService(m, tenant.New(ic))
@@ -41,15 +43,51 @@ func TestTenantService_Create(t *testing.T) {
 		if n := tn.Name(); n != name {
 			t.Errorf("incorrect name: %v, expected: %v", n, name)
 		}
+	}))
 
-		synctest.Wait()
-	})
+	t.Run("should return error if context is canceled", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := NewTenantService(m, tenant.New(ic))
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		name := value.NewTenantName("name")
+		_, err := ts.Create(ctx, command.CreateTenant{
+			TenantName: name,
+		})
+		if err == nil {
+			t.Fatal("should return error")
+		}
+	}))
+
+	t.Run("should return error on get if context is canceled", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := NewTenantService(m, tenant.New(ic))
+
+		name := value.NewTenantName("name")
+		tid, err := ts.Create(t.Context(), command.CreateTenant{
+			TenantName: name,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		if _, err := ts.Get(ctx, tid); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
 }
 
 func TestTenantService_Rename(t *testing.T) {
 	t.Parallel()
 
-	synctest.Test(t, func(t *testing.T) {
+	t.Run("should rename", should.Sync(func(t *testing.T) {
 		m, _ := createManager(t, 1024, 1024)
 		ic := indexed.New(heap.New())
 		ts := NewTenantService(m, tenant.New(ic))
@@ -80,9 +118,45 @@ func TestTenantService_Rename(t *testing.T) {
 		if n := tn.Name(); n != name {
 			t.Errorf("incorrect name: %v, expected: %v", n, name)
 		}
+	}))
 
-		synctest.Wait()
-	})
+	t.Run("should not rename if tenant does not exist", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := NewTenantService(m, tenant.New(ic))
+
+		name := value.NewTenantName("name 1")
+		if err := ts.Rename(t.Context(), command.RenameTenant{
+			TenantID:   value.NewTenantID(),
+			TenantName: name,
+		}); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
+
+	t.Run("should return error if context is canceled", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := NewTenantService(m, tenant.New(ic))
+
+		tid, err := ts.Create(t.Context(), command.CreateTenant{
+			TenantName: value.NewTenantName("name"),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		name := value.NewTenantName("name 1")
+		if err := ts.Rename(ctx, command.RenameTenant{
+			TenantID:   tid,
+			TenantName: name,
+		}); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
 }
 
 func TestTenantService_List(t *testing.T) {
@@ -140,6 +214,21 @@ func TestTenantService_List(t *testing.T) {
 
 		for range ts.List(t.Context(), 0, 0) {
 			break
+		}
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		c := 0
+		for _, err := range ts.List(ctx, 0, 0) {
+			if err == nil {
+				t.Fatal("should return error")
+			}
+
+			c++
+		}
+		if c != 1 {
+			t.Errorf("incorrect count: %v, expected: %v", c, 1)
 		}
 
 		synctest.Wait()

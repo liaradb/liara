@@ -40,10 +40,9 @@ func RestoreTenant(
 	}
 }
 
-func (t *Tenant) Rename(name value.TenantName) error {
+func (t *Tenant) Rename(name value.TenantName) {
 	t.name = name
 	t.version.Increment()
-	return nil
 }
 
 func (t *Tenant) Size() int {
