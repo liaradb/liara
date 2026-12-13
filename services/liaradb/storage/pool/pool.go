@@ -9,7 +9,6 @@ import (
 	"github.com/liaradb/liaradb/storage/queue"
 )
 
-// TODO: Verify pool is filled up to max
 type Pool struct {
 	bufferSize int16
 	fs         filecache.FileSystem
@@ -97,7 +96,7 @@ func (p *Pool) getUnpinned(fbid link.FileBlockID) (*Buffer, bool) {
 }
 
 func (p *Pool) getUnloaded(ctx context.Context, fbid link.FileBlockID, next bool) (*Buffer, error) {
-	b, err := p.popAllocateOrWait(ctx)
+	b, err := p.allocatePopOrWait(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -114,12 +113,12 @@ func (p *Pool) getPinned(fbid link.FileBlockID) (*Buffer, bool) {
 	return b, ok
 }
 
-func (p *Pool) popAllocateOrWait(ctx context.Context) (*Buffer, error) {
-	if b, ok := p.popUnpinned(); ok {
+func (p *Pool) allocatePopOrWait(ctx context.Context) (*Buffer, error) {
+	if b, ok := p.allocate(); ok {
 		return b, nil
 	}
 
-	if b, ok := p.allocate(); ok {
+	if b, ok := p.popUnpinned(); ok {
 		return b, nil
 	}
 

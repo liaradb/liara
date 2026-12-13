@@ -9,6 +9,7 @@ import (
 
 	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
+	"github.com/liaradb/liaradb/util/testing/should"
 )
 
 func TestPool(t *testing.T) {
@@ -383,4 +384,65 @@ func testPool_Release__NonBlocking(t *testing.T) {
 
 	wg.Wait()
 	synctest.Wait()
+}
+
+func TestPool_Count(t *testing.T) {
+	t.Parallel()
+
+	t.Run("should increment until max", should.Sync(func(t *testing.T) {
+		p := createPool(t, 3, 16)
+		fn := link.NewFileName("test")
+
+		if c, want := p.CountPinned(), 0; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+		if c, want := p.Count(), 0; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+
+		b0, err := p.GetBuffer(t.Context(), NewQueryCurrent(fn))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		b0.Release()
+		_ = p.GetDirtyIDs()
+
+		if c, want := p.CountPinned(), 0; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+		if c, want := p.Count(), 1; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+
+		b1, err := p.GetBuffer(t.Context(), NewQueryNext(fn))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		b1.Release()
+		_ = p.GetDirtyIDs()
+
+		if c, want := p.CountPinned(), 0; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+		if c, want := p.Count(), 2; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+
+		b2, err := p.GetBuffer(t.Context(), NewQueryNext(fn))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		b2.Release()
+		_ = p.GetDirtyIDs()
+
+		if c, want := p.CountPinned(), 0; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+		if c, want := p.Count(), 3; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+	}))
 }
