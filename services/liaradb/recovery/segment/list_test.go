@@ -11,6 +11,7 @@ import (
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/recovery/logpage"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
+	"github.com/liaradb/liaradb/util/testing/should"
 )
 
 func TestList_Open(t *testing.T) {
@@ -143,9 +144,9 @@ func TestList_OpenLatestSegment(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if f.IsOpen() {
-			t.Error("previous file should be closed")
-		}
+		should.Panic(t, "file is closed", func() {
+			f.Read(make([]byte, 128))
+		})
 	})
 }
 
@@ -268,9 +269,9 @@ func TestList_OpenSegmentForLSN(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if f.IsOpen() {
-			t.Error("previous file should be closed")
-		}
+		should.Panic(t, "file is closed", func() {
+			f.Read(make([]byte, 128))
+		})
 	})
 }
 
@@ -331,9 +332,9 @@ func TestList_OpenNextSegment(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if f.IsOpen() {
-			t.Error("previous file should be closed")
-		}
+		should.Panic(t, "file is closed", func() {
+			f.Read(make([]byte, 128))
+		})
 	})
 }
 
@@ -388,9 +389,9 @@ func TestList_OpenSegmentBeforeLSN(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if f.IsOpen() {
-			t.Error("previous file should be closed")
-		}
+		should.Panic(t, "file is closed", func() {
+			f.Read(make([]byte, 128))
+		})
 	})
 
 	t.Run("should not open invalid segment", func(t *testing.T) {

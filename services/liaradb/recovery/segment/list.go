@@ -55,11 +55,11 @@ func (l *List) Names() []SegmentName {
 
 func (l *List) Close() error {
 	f, ok := l.file()
-	if !ok || !f.IsOpen() {
+	if !ok || !f.isOpen() {
 		return nil
 	}
 
-	if err := f.Close(); err != nil {
+	if err := f.close(); err != nil {
 		return err
 	}
 
@@ -84,7 +84,7 @@ func (l *List) Init() (*File, error) {
 	}
 
 	if _, err = f.SeekTail(); err != nil {
-		return nil, errors.Join(err, f.Close())
+		return nil, errors.Join(err, f.close())
 	}
 
 	return f, nil
@@ -246,7 +246,7 @@ func (l *List) RemoveSegmentBeforeLSN(lsn logpage.LogSequenceNumber) error {
 
 func (l *List) remove(sn SegmentName) error {
 	if f, ok := l.file(); ok {
-		if err := f.Close(); err != nil {
+		if err := f.close(); err != nil {
 			return err
 		}
 	}
@@ -395,7 +395,7 @@ func (l *List) Append(lsn logpage.LogSequenceNumber, data []byte) error {
 }
 
 func (l *List) nextPage(lsn logpage.LogSequenceNumber) error {
-	if l.f.IsEmpty() || l.f.NextPage() {
+	if l.f.isEmpty() || l.f.nextPage() {
 		return nil
 	}
 

@@ -40,15 +40,15 @@ func (f *File) isCurrent(sn SegmentName) bool {
 }
 
 func (f *File) isCurrentAndOpen(sn SegmentName) bool {
-	return f.isCurrent(sn) && f.IsOpen()
+	return f.isCurrent(sn) && f.isOpen()
 }
 
-func (f *File) IsOpen() bool {
+func (f *File) isOpen() bool {
 	return f.file != nil
 }
 
-func (f *File) Close() error {
-	if !f.IsOpen() {
+func (f *File) close() error {
+	if !f.isOpen() {
 		return nil
 	}
 
@@ -104,11 +104,11 @@ func (f *File) Write(data []byte) error {
 	return err
 }
 
-func (f *File) IsEmpty() bool {
+func (f *File) isEmpty() bool {
 	return f.size == 0
 }
 
-func (f *File) NextPage() bool {
+func (f *File) nextPage() bool {
 	if f.pageID+1 >= f.segmentSize {
 		return false
 	}
