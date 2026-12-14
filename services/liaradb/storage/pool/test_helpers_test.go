@@ -1,6 +1,7 @@
 package pool
 
 import (
+	"path"
 	"testing"
 	"time"
 
@@ -37,7 +38,7 @@ func createPoolAndFileSystem(t *testing.T, max int, bs int16, delay time.Duratio
 func createPoolWithFileSystem(t *testing.T, max int, bs int16, fsys filecache.FileSystem) (*Pool, string) {
 	t.Helper()
 
-	dir := t.TempDir()
+	dir := path.Join(t.TempDir(), "dir")
 	p := New(fsys, max, bs, dir, &testReturnProcessor{})
 
 	t.Cleanup(func() {

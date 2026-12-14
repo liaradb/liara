@@ -3,6 +3,7 @@ package pool
 import (
 	"container/list"
 	"context"
+	"fmt"
 	"iter"
 )
 
@@ -22,8 +23,12 @@ func (t *testReturnProcessor) Drain() iter.Seq[*Buffer] {
 }
 
 func (t *testReturnProcessor) GetBuffer(context.Context) (*Buffer, error) {
-	b := t.l.Remove(t.l.Front()).(*Buffer)
-	return b, nil
+	f := t.l.Front()
+	if f == nil {
+		return nil, fmt.Errorf("no buffer")
+	}
+
+	return t.l.Remove(f).(*Buffer), nil
 }
 
 func (t *testReturnProcessor) Return(b *Buffer) {

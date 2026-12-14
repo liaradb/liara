@@ -1,6 +1,8 @@
 package pool
 
 import (
+	"errors"
+	"os"
 	"slices"
 	"sync"
 	"testing"
@@ -12,313 +14,495 @@ import (
 	"github.com/liaradb/liaradb/util/testing/should"
 )
 
-func TestPool(t *testing.T) {
+func TestPool_MkDir(t *testing.T) {
 	t.Parallel()
-	synctest.Test(t, testPool)
-}
 
-func testPool(t *testing.T) {
-	p := createPool(t, 2, 16)
-	ctx := t.Context()
+	fsys := filetesting.NewDiskFileCache(t)
+	p, dir := createPoolWithFileSystem(t, 3, 16, fsys)
 
-	fn := link.NewFileName("testfile")
-
-	fbid0 := fn.FileBlockID(1)
-	b, err := p.GetBuffer(ctx, NewQueryByID(fbid0))
-	if err != nil {
-		t.Error(err)
+	if _, err := fsys.Stat(dir); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("should not exist")
 	}
 
-	if i := b.FileBlockID(); i != fbid0 {
-		t.Errorf("incorrect block id: %v, expected: %v", i, fbid0)
+	if err := p.MkDir(); err != nil {
+		t.Fatal(err)
 	}
 
-	if p := b.FileBlockID().BlockID(); p != 1 {
-		t.Errorf("incorrect result: expected %v, recieved %v", 1, p)
-	}
-
-	if p := b.Pins(); p != 1 {
-		t.Errorf("incorrect pins: %v, expected: %v", p, 1)
-	}
-
-	if r := b.Reads(); r != 1 {
-		t.Errorf("incorrect reads: %v, expected: %v", r, 1)
-	}
-
-	data := []byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}
-	b.Fill(data)
-
-	if bytes := b.Raw(); !slices.Equal(bytes, data) {
-		t.Errorf("incorrect raw value: %v, expected: %v", bytes, data)
-	}
-
-	fbid1 := fn.FileBlockID(2)
-	b0, err := p.GetBuffer(ctx, NewQueryByID(fbid1))
-	if err != nil {
-		t.Error(err)
-	}
-
-	if i := b0.FileBlockID(); i != fbid1 {
-		t.Errorf("incorrect block id: %v, expected: %v", i, fbid1)
-	}
-
-	if p := b0.FileBlockID().BlockID(); p != 2 {
-		t.Errorf("incorrect result: expected %v, recieved %v", 2, p)
-	}
-
-	if p := b0.Pins(); p != 1 {
-		t.Errorf("incorrect pins: %v, expected: %v", p, 1)
-	}
-
-	if r := b.Reads(); r != 1 {
-		t.Errorf("incorrect reads: %v, expected: %v", r, 1)
-	}
-
-	b.Release()
-	b0.Release()
-
-	_ = p.GetDirtyIDs()
-
-	if p := b.Pins(); p != 0 {
-		t.Errorf("incorrect pins: %v, expected: %v", p, 0)
-	}
-
-	if r := b.Reads(); r != 1 {
-		t.Errorf("incorrect reads: %v, expected: %v", r, 1)
-	}
-
-	if p := b0.Pins(); p != 0 {
-		t.Errorf("incorrect pins: %v, expected: %v", p, 0)
-	}
-
-	if r := b0.Reads(); r != 1 {
-		t.Errorf("incorrect reads: %v, expected: %v", r, 1)
+	if fi, err := fsys.Stat(dir); err != nil {
+		t.Fatal(err)
+	} else if !fi.IsDir() {
+		t.Error("should be dir")
 	}
 }
 
-func TestPool_Pinned(t *testing.T) {
+func TestPool_GetBuffer(t *testing.T) {
 	t.Parallel()
-	synctest.Test(t, testPool_Pinned)
-}
 
-func testPool_Pinned(t *testing.T) {
-	p := createPool(t, 2, 32)
-	ctx := t.Context()
+	t.Run("should increment until max", should.Sync(func(t *testing.T) {
+		p := createPool(t, 3, 16)
+		fn := link.NewFileName("test")
 
-	fn := link.NewFileName("testfile")
-	fbid := fn.FileBlockID(0)
+		if c, want := p.CountPinned(), 0; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+		if c, want := p.Count(), 0; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
 
-	b, err := p.GetBuffer(ctx, NewQueryByID(fbid))
-	if err != nil {
-		t.Fatal(err)
-	}
+		b0, err := p.GetBuffer(t.Context(), NewQueryCurrent(fn))
+		if err != nil {
+			t.Fatal(err)
+		}
 
-	if b.Dirty() {
-		t.Error("should not be dirty")
-	}
+		b0.Release()
+		_ = p.GetDirtyIDs()
 
-	b.Fill([]byte{1})
+		if c, want := p.CountPinned(), 0; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+		if c, want := p.Count(), 1; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
 
-	if !b.Dirty() {
-		t.Error("should be dirty")
-	}
+		b1, err := p.GetBuffer(t.Context(), NewQueryNext(fn))
+		if err != nil {
+			t.Fatal(err)
+		}
 
-	b0, err := p.GetBuffer(ctx, NewQueryByID(fbid))
-	if err != nil {
-		t.Fatal(err)
-	}
+		b1.Release()
+		_ = p.GetDirtyIDs()
 
-	if !b0.Dirty() {
-		t.Error("should be dirty")
-	}
+		if c, want := p.CountPinned(), 0; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+		if c, want := p.Count(), 2; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
 
-	b.Release()
-	b0.Release()
-}
+		b2, err := p.GetBuffer(t.Context(), NewQueryNext(fn))
+		if err != nil {
+			t.Fatal(err)
+		}
 
-func TestPool_Reads(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, testPool_Reads)
-}
+		b2.Release()
+		_ = p.GetDirtyIDs()
 
-func testPool_Reads(t *testing.T) {
-	p := createPool(t, 1, 32)
-	ctx := t.Context()
+		if c, want := p.CountPinned(), 0; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+		if c, want := p.Count(), 3; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+	}))
 
-	fn := link.NewFileName("testfile")
-	fbid0 := fn.FileBlockID(0)
-	fbid1 := fn.FileBlockID(1)
+	t.Run("should get buffer", should.Sync(func(t *testing.T) {
+		p := createPool(t, 2, 16)
+		ctx := t.Context()
 
-	// Request Buffer 0
-	b0, err := p.GetBuffer(ctx, NewQueryByID(fbid0))
-	if err != nil {
-		t.Fatal(err)
-	}
+		fn := link.NewFileName("testfile")
 
-	if r := b0.Reads(); r != 1 {
-		t.Errorf("incorrect reads: %v, expected: %v", r, 1)
-	}
+		fbid0 := fn.FileBlockID(1)
+		b0, err := p.GetBuffer(ctx, NewQueryByID(fbid0))
+		if err != nil {
+			t.Error(err)
+		}
 
-	b0.Release()
+		if i := b0.FileBlockID(); i != fbid0 {
+			t.Errorf("incorrect block id: %v, expected: %v", i, fbid0)
+		}
+		if p := b0.FileBlockID().BlockID(); p != 1 {
+			t.Errorf("incorrect result: expected %v, recieved %v", 1, p)
+		}
+		if p := b0.Pins(); p != 1 {
+			t.Errorf("incorrect pins: %v, expected: %v", p, 1)
+		}
+		if r := b0.Reads(); r != 1 {
+			t.Errorf("incorrect reads: %v, expected: %v", r, 1)
+		}
 
-	// Request Buffer 0 again
-	b0, err = p.GetBuffer(ctx, NewQueryByID(fbid0))
-	if err != nil {
-		t.Fatal(err)
-	}
+		data := []byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16}
+		b0.Fill(data)
 
-	if r := b0.Reads(); r != 2 {
-		t.Errorf("incorrect reads: %v, expected: %v", r, 2)
-	}
+		if bytes := b0.Raw(); !slices.Equal(bytes, data) {
+			t.Errorf("incorrect raw value: %v, expected: %v", bytes, data)
+		}
 
-	b0.Release()
+		fbid1 := fn.FileBlockID(2)
+		b1, err := p.GetBuffer(ctx, NewQueryByID(fbid1))
+		if err != nil {
+			t.Error(err)
+		}
 
-	// Request Buffer 1
-	b1, err := p.GetBuffer(ctx, NewQueryByID(fbid1))
-	if err != nil {
-		t.Fatal(err)
-	}
+		if i := b1.FileBlockID(); i != fbid1 {
+			t.Errorf("incorrect block id: %v, expected: %v", i, fbid1)
+		}
+		if p := b1.FileBlockID().BlockID(); p != 2 {
+			t.Errorf("incorrect result: expected %v, recieved %v", 2, p)
+		}
+		if p := b1.Pins(); p != 1 {
+			t.Errorf("incorrect pins: %v, expected: %v", p, 1)
+		}
 
-	if r := b1.Reads(); r != 1 {
-		t.Errorf("incorrect reads: %v, expected: %v", r, 1)
-	}
+		if r := b0.Reads(); r != 1 {
+			t.Errorf("incorrect reads: %v, expected: %v", r, 1)
+		}
 
-	b1.Release()
+		b0.Release()
+		b1.Release()
 
-	synctest.Wait()
-}
+		_ = p.GetDirtyIDs()
 
-func TestPool_Request__AlreadyLoaded(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, testPool_Request__AlreadyLoaded)
-}
+		if p := b0.Pins(); p != 0 {
+			t.Errorf("incorrect pins: %v, expected: %v", p, 0)
+		}
+		if r := b0.Reads(); r != 1 {
+			t.Errorf("incorrect reads: %v, expected: %v", r, 1)
+		}
 
-func testPool_Request__AlreadyLoaded(t *testing.T) {
-	p := createPool(t, 1, 16)
-	ctx := t.Context()
+		if p := b1.Pins(); p != 0 {
+			t.Errorf("incorrect pins: %v, expected: %v", p, 0)
+		}
+		if r := b1.Reads(); r != 1 {
+			t.Errorf("incorrect reads: %v, expected: %v", r, 1)
+		}
+	}))
 
-	fn := link.NewFileName("testfile")
-	b0, err := p.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
-	if err != nil {
-		t.Fatal(err)
-	}
+	t.Run("should get pinned buffer", should.Sync(func(t *testing.T) {
+		p := createPool(t, 2, 32)
+		ctx := t.Context()
 
-	b0.Release()
+		fn := link.NewFileName("testfile")
+		fbid := fn.FileBlockID(0)
 
-	b1, err := p.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
-	if err != nil {
-		t.Fatal(err)
-	}
+		b0, err := p.GetBuffer(ctx, NewQueryByID(fbid))
+		if err != nil {
+			t.Fatal(err)
+		}
 
-	b1.Release()
+		if b0.Dirty() {
+			t.Error("should not be dirty")
+		}
+
+		b0.Fill([]byte{1})
+
+		if !b0.Dirty() {
+			t.Error("should be dirty")
+		}
+
+		b1, err := p.GetBuffer(ctx, NewQueryByID(fbid))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !b1.Dirty() {
+			t.Error("should be dirty")
+		}
+
+		b0.Release()
+		b1.Release()
+	}))
+
+	t.Run("should pin same pinned buffer", should.Sync(func(t *testing.T) {
+		p := createPool(t, 1, 16)
+		ctx := t.Context()
+
+		fn := link.NewFileName("testfile")
+		b0, err := p.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if r := b0.Reads(); r != 1 {
+			t.Errorf("incorrect reads: %v, expected: %v", r, 1)
+		}
+
+		b1, err := p.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if r := b0.Reads(); r != 2 {
+			t.Errorf("incorrect reads: %v, expected: %v", r, 2)
+		}
+
+		b0.Release()
+		b1.Release()
+	}))
+
+	t.Run("should pin same unpinned buffer", should.Sync(func(t *testing.T) {
+		p := createPool(t, 1, 16)
+		ctx := t.Context()
+
+		fn := link.NewFileName("testfile")
+		b0, err := p.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if r := b0.Reads(); r != 1 {
+			t.Errorf("incorrect reads: %v, expected: %v", r, 1)
+		}
+
+		b0.Release()
+
+		// Move all unpinned buffers
+		_ = p.GetDirtyIDs()
+
+		b1, err := p.GetBuffer(ctx, NewQueryByID(fn.FileBlockID(0)))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if r := b0.Reads(); r != 2 {
+			t.Errorf("incorrect reads: %v, expected: %v", r, 2)
+		}
+
+		b1.Release()
+	}))
+
+	t.Run("should swap unpinned buffers", should.Sync(func(t *testing.T) {
+		p := createPool(t, 1, 32)
+		ctx := t.Context()
+
+		fn := link.NewFileName("testfile")
+		fbid0 := fn.FileBlockID(0)
+		fbid1 := fn.FileBlockID(1)
+
+		// Request Buffer 0
+		b0, err := p.GetBuffer(ctx, NewQueryByID(fbid0))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if r := b0.Reads(); r != 1 {
+			t.Errorf("incorrect reads: %v, expected: %v", r, 1)
+		}
+
+		b0.Release()
+
+		// Move all unpinned buffers
+		_ = p.GetDirtyIDs()
+
+		// Request Buffer 1
+		b1, err := p.GetBuffer(ctx, NewQueryByID(fbid1))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if r := b1.Reads(); r != 1 {
+			t.Errorf("incorrect reads: %v, expected: %v", r, 1)
+		}
+
+		b1.Release()
+	}))
+
+	t.Run("should wait for unpinned buffers", should.Sync(func(t *testing.T) {
+		p := createPool(t, 1, 32)
+		ctx := t.Context()
+
+		fn := link.NewFileName("testfile")
+		fbid0 := fn.FileBlockID(0)
+		fbid1 := fn.FileBlockID(1)
+
+		// Request Buffer 0
+		b0, err := p.GetBuffer(ctx, NewQueryByID(fbid0))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if r := b0.Reads(); r != 1 {
+			t.Errorf("incorrect reads: %v, expected: %v", r, 1)
+		}
+
+		b0.Release()
+
+		// Request Buffer 0 again, still pinned
+		b0, err = p.GetBuffer(ctx, NewQueryByID(fbid0))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if r := b0.Reads(); r != 2 {
+			t.Errorf("incorrect reads: %v, expected: %v", r, 2)
+		}
+
+		b0.Release()
+
+		// Request Buffer 1, unpin Buffer 0 twice
+		b1, err := p.GetBuffer(ctx, NewQueryByID(fbid1))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if r := b1.Reads(); r != 1 {
+			t.Errorf("incorrect reads: %v, expected: %v", r, 1)
+		}
+
+		b1.Release()
+	}))
+
+	t.Run("should return error if cannot wait for unpinned buffers", should.Sync(func(t *testing.T) {
+		p := createPool(t, 1, 32)
+		ctx := t.Context()
+
+		fn := link.NewFileName("testfile")
+		fbid0 := fn.FileBlockID(0)
+		fbid1 := fn.FileBlockID(1)
+
+		// Request Buffer 0
+		b0, err := p.GetBuffer(ctx, NewQueryByID(fbid0))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		defer b0.Release()
+
+		// Request Buffer 1
+		if _, err := p.GetBuffer(ctx, NewQueryByID(fbid1)); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
 }
 
 func TestPool_RequestCurrent_RequestNext(t *testing.T) {
 	t.Parallel()
-	synctest.Test(t, testPool_RequestCurrent_RequestNext)
-}
 
-func testPool_RequestCurrent_RequestNext(t *testing.T) {
-	p := createPool(t, 1, 16)
-	ctx := t.Context()
+	t.Run("should request current and next", should.Sync(func(t *testing.T) {
+		p := createPool(t, 1, 16)
+		ctx := t.Context()
 
-	fn := link.NewFileName("testfile")
+		fn := link.NewFileName("testfile")
 
-	b0, err := p.GetBuffer(ctx, NewQueryCurrent(fn))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if p := b0.FileBlockID().BlockID().Value(); p != 0 {
-		t.Errorf("incorrect position: %v, expected: %v", p, 0)
-	}
-
-	b0.Release()
-
-	b1, err := p.GetBuffer(ctx, NewQueryNext(fn))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if p := b1.FileBlockID().BlockID().Value(); p != 1 {
-		t.Errorf("incorrect position: %v, expected: %v", p, 1)
-	}
-
-	// Should be clear
-	for _, d := range b1.Raw() {
-		if d != 0 {
-			t.Errorf("incorrect value: %v, expected: %v", d, 0)
+		b0, err := p.GetBuffer(ctx, NewQueryCurrent(fn))
+		if err != nil {
+			t.Fatal(err)
 		}
-	}
 
-	if s := b1.Status(); s != BufferStatusUninitialized {
-		t.Errorf("incorrect status: %v, expected: %v", s, BufferStatusUninitialized)
-	}
-
-	b1.Release()
-
-	b2, err := p.GetBuffer(ctx, NewQueryNext(fn))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if p := b2.FileBlockID().BlockID().Value(); p != 2 {
-		t.Errorf("incorrect position: %v, expected: %v", p, 2)
-	}
-
-	// Should be clear
-	for _, d := range b2.Raw() {
-		if d != 0 {
-			t.Errorf("incorrect value: %v, expected: %v", d, 0)
+		if p := b0.FileBlockID().BlockID().Value(); p != 0 {
+			t.Errorf("incorrect position: %v, expected: %v", p, 0)
 		}
-	}
 
-	if s := b2.Status(); s != BufferStatusUninitialized {
-		t.Errorf("incorrect status: %v, expected: %v", s, BufferStatusUninitialized)
-	}
+		b0.Release()
 
-	b2.Release()
+		b1, err := p.GetBuffer(ctx, NewQueryNext(fn))
+		if err != nil {
+			t.Fatal(err)
+		}
 
-	b3, err := p.GetBuffer(ctx, NewQueryCurrent(fn))
-	if err != nil {
-		t.Fatal(err)
-	}
+		if p := b1.FileBlockID().BlockID().Value(); p != 1 {
+			t.Errorf("incorrect position: %v, expected: %v", p, 1)
+		}
 
-	if p := b3.FileBlockID().BlockID().Value(); p != 2 {
-		t.Errorf("incorrect position: %v, expected: %v", p, 2)
-	}
+		// Should be clear
+		for _, d := range b1.Raw() {
+			if d != 0 {
+				t.Errorf("incorrect value: %v, expected: %v", d, 0)
+			}
+		}
 
-	b3.Release()
+		if s := b1.Status(); s != BufferStatusUninitialized {
+			t.Errorf("incorrect status: %v, expected: %v", s, BufferStatusUninitialized)
+		}
+
+		b1.Release()
+
+		b2, err := p.GetBuffer(ctx, NewQueryNext(fn))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if p := b2.FileBlockID().BlockID().Value(); p != 2 {
+			t.Errorf("incorrect position: %v, expected: %v", p, 2)
+		}
+
+		// Should be clear
+		for _, d := range b2.Raw() {
+			if d != 0 {
+				t.Errorf("incorrect value: %v, expected: %v", d, 0)
+			}
+		}
+
+		if s := b2.Status(); s != BufferStatusUninitialized {
+			t.Errorf("incorrect status: %v, expected: %v", s, BufferStatusUninitialized)
+		}
+
+		b2.Release()
+
+		b3, err := p.GetBuffer(ctx, NewQueryCurrent(fn))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if p := b3.FileBlockID().BlockID().Value(); p != 2 {
+			t.Errorf("incorrect position: %v, expected: %v", p, 2)
+		}
+
+		b3.Release()
+	}))
+
+	t.Run("should handle file errors on request current", should.Sync(func(t *testing.T) {
+		p, fsys, _ := createPoolAndFileSystem(t, 1, 16, 0)
+		fs := fsys.FSYS().(*filetesting.FileSystem)
+		fs.SetFail(true)
+
+		fn := link.NewFileName("testfile")
+		if _, err := p.GetBuffer(t.Context(), NewQueryCurrent(fn)); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
+
+	t.Run("should handle file errors on request next", should.Sync(func(t *testing.T) {
+		p, fsys, _ := createPoolAndFileSystem(t, 1, 16, 0)
+		fs := fsys.FSYS().(*filetesting.FileSystem)
+		fs.SetFail(true)
+
+		fn := link.NewFileName("testfile")
+		if _, err := p.GetBuffer(t.Context(), NewQueryNext(fn)); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
 }
 
 func TestPool_Highwater(t *testing.T) {
 	t.Parallel()
-	synctest.Test(t, testPool_Highwater)
-}
 
-func testPool_Highwater(t *testing.T) {
-	p := createPool(t, 1, 16)
-	ctx := t.Context()
+	t.Run("should get highwater", should.Sync(func(t *testing.T) {
+		p := createPool(t, 1, 16)
+		ctx := t.Context()
 
-	fn := link.NewFileName("testfile")
+		fn := link.NewFileName("testfile")
 
-	if h, err := p.HighWater(fn); err != nil {
-		t.Fatal(err)
-	} else if h != 0 {
-		t.Errorf("incorrect highwater: %v, expected: %v", h, link.BlockID(0))
-	}
+		if h, err := p.HighWater(fn); err != nil {
+			t.Fatal(err)
+		} else if h != 0 {
+			t.Errorf("incorrect highwater: %v, expected: %v", h, link.BlockID(0))
+		}
 
-	if b, err := p.GetBuffer(ctx, NewQueryNext(fn)); err != nil {
-		t.Fatal(err)
-	} else {
-		b.Release()
-	}
+		if b, err := p.GetBuffer(ctx, NewQueryNext(fn)); err != nil {
+			t.Fatal(err)
+		} else {
+			b.Release()
+		}
 
-	if h, err := p.HighWater(fn); err != nil {
-		t.Fatal(err)
-	} else if h != 1 {
-		t.Errorf("incorrect highwater: %v, expected: %v", h, link.BlockID(1))
-	}
+		if h, err := p.HighWater(fn); err != nil {
+			t.Fatal(err)
+		} else if h != 1 {
+			t.Errorf("incorrect highwater: %v, expected: %v", h, link.BlockID(1))
+		}
+	}))
+
+	t.Run("should handle file errors", should.Sync(func(t *testing.T) {
+		p, fsys, _ := createPoolAndFileSystem(t, 1, 16, 0)
+		fs := fsys.FSYS().(*filetesting.FileSystem)
+		fs.SetFail(true)
+
+		fn := link.NewFileName("testfile")
+		if h, err := p.HighWater(fn); err == nil {
+			t.Fatal("should return error")
+		} else if h != 0 {
+			t.Errorf("incorrect highwater: %v, expected: %v", h, link.BlockID(0))
+		}
+	}))
 }
 
 func TestPool_Release__NonBlocking(t *testing.T) {
@@ -386,10 +570,41 @@ func testPool_Release__NonBlocking(t *testing.T) {
 	synctest.Wait()
 }
 
-func TestPool_Count(t *testing.T) {
+func TestPool_GetDirtyAndLatch(t *testing.T) {
 	t.Parallel()
 
-	t.Run("should increment until max", should.Sync(func(t *testing.T) {
+	t.Run("should get dirty and latch", should.Sync(func(t *testing.T) {
+		p := createPool(t, 3, 16)
+		fn := link.NewFileName("test")
+
+		if c, want := p.CountPinned(), 0; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+		if c, want := p.Count(), 0; c != want {
+			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		}
+
+		b0, err := p.GetBuffer(t.Context(), NewQueryCurrent(fn))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		b0.SetDirty()
+		b0.Release()
+
+		_ = p.GetDirtyIDs()
+
+		b1, ok := p.GetDirtyAndLatch(b0.FileBlockID())
+		if !ok {
+			t.Fatal("should get buffer")
+		} else if b1 != b0 {
+			t.Errorf("incorrect buffer: %v, expected: %v", b1, b0)
+		}
+
+		b1.Release()
+	}))
+
+	t.Run("should not get clean", should.Sync(func(t *testing.T) {
 		p := createPool(t, 3, 16)
 		fn := link.NewFileName("test")
 
@@ -406,43 +621,14 @@ func TestPool_Count(t *testing.T) {
 		}
 
 		b0.Release()
+
 		_ = p.GetDirtyIDs()
 
-		if c, want := p.CountPinned(), 0; c != want {
-			t.Errorf("incorrect count: %v, expected: %v", c, want)
-		}
-		if c, want := p.Count(), 1; c != want {
-			t.Errorf("incorrect count: %v, expected: %v", c, want)
-		}
-
-		b1, err := p.GetBuffer(t.Context(), NewQueryNext(fn))
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		b1.Release()
-		_ = p.GetDirtyIDs()
-
-		if c, want := p.CountPinned(), 0; c != want {
-			t.Errorf("incorrect count: %v, expected: %v", c, want)
-		}
-		if c, want := p.Count(), 2; c != want {
-			t.Errorf("incorrect count: %v, expected: %v", c, want)
-		}
-
-		b2, err := p.GetBuffer(t.Context(), NewQueryNext(fn))
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		b2.Release()
-		_ = p.GetDirtyIDs()
-
-		if c, want := p.CountPinned(), 0; c != want {
-			t.Errorf("incorrect count: %v, expected: %v", c, want)
-		}
-		if c, want := p.Count(), 3; c != want {
-			t.Errorf("incorrect count: %v, expected: %v", c, want)
+		b1, ok := p.GetDirtyAndLatch(b0.FileBlockID())
+		if ok {
+			t.Fatal("should not get buffer")
+		} else if b1 != nil {
+			t.Errorf("incorrect buffer: %v, expected: %v", b1, nil)
 		}
 	}))
 }
