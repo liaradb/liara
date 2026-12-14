@@ -15,6 +15,7 @@ import (
 	"github.com/liaradb/liaradb/domain/infrastructure/tenant"
 	"github.com/liaradb/liaradb/domain/infrastructure/tenantfolder"
 	"github.com/liaradb/liaradb/domain/query"
+	"github.com/liaradb/liaradb/domain/service/globalversion"
 	"github.com/liaradb/liaradb/domain/value"
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/transaction"
@@ -27,7 +28,7 @@ type EventService struct {
 	eventLog    *eventlog.EventLog
 	keyValue    *keyvalue.KeyValue
 	outbox      *outbox.Outbox
-	gvg         GlobalVersionGenerator
+	gvg         globalversion.Generator
 }
 
 func NewEventService(

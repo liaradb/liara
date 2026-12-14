@@ -1,4 +1,4 @@
-package service
+package globalversion
 
 import (
 	"sync"
@@ -27,6 +27,7 @@ func (tv *tableVersion) setValue(v value.GlobalVersion) {
 	defer tv.mux.Unlock()
 
 	tv.version = v
+	tv.lw = v
 }
 
 func (tv *tableVersion) increment(txid record.TransactionID) value.GlobalVersion {

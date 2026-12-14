@@ -1,4 +1,4 @@
-package service
+package globalversion
 
 import (
 	"sync"
@@ -7,17 +7,17 @@ import (
 	"github.com/liaradb/liaradb/transaction/record"
 )
 
-type GlobalVersionGenerator struct {
+type Generator struct {
 	mux      sync.Mutex
 	versions map[value.TenantID]*tableVersion
 }
 
-func (g *GlobalVersionGenerator) Init(tid value.TenantID, v value.GlobalVersion) {
+func (g *Generator) Init(tid value.TenantID, v value.GlobalVersion) {
 	tv := g.getTableVersion(tid)
 	tv.setValue(v)
 }
 
-func (g *GlobalVersionGenerator) getTableVersion(tid value.TenantID) *tableVersion {
+func (g *Generator) getTableVersion(tid value.TenantID) *tableVersion {
 	g.mux.Lock()
 	defer g.mux.Unlock()
 
@@ -33,17 +33,17 @@ func (g *GlobalVersionGenerator) getTableVersion(tid value.TenantID) *tableVersi
 	return tv
 }
 
-func (g *GlobalVersionGenerator) Next(tid value.TenantID, txid record.TransactionID) value.GlobalVersion {
+func (g *Generator) Next(tid value.TenantID, txid record.TransactionID) value.GlobalVersion {
 	tv := g.getTableVersion(tid)
 	return tv.increment(txid)
 }
 
-func (g *GlobalVersionGenerator) Complete(tid value.TenantID, txid record.TransactionID) {
+func (g *Generator) Complete(tid value.TenantID, txid record.TransactionID) {
 	tv := g.getTableVersion(tid)
 	tv.complete(txid)
 }
 
-func (g *GlobalVersionGenerator) LowWater(tid value.TenantID) value.GlobalVersion {
+func (g *Generator) LowWater(tid value.TenantID) value.GlobalVersion {
 	tv := g.getTableVersion(tid)
 	return tv.lowWater()
 }
