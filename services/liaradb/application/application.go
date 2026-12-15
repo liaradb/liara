@@ -10,7 +10,6 @@ import (
 	pb "github.com/liaradb/eventsource_go/generated"
 	"github.com/liaradb/liaradb/application/listener"
 	"github.com/liaradb/liaradb/controller"
-	"github.com/liaradb/liaradb/domain/value"
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/recovery/segment"
 	"github.com/liaradb/liaradb/storage"
@@ -106,19 +105,9 @@ func (a *Application) Run(ctx context.Context) error {
 }
 
 func (a *Application) initEventLog(ctx context.Context) error {
-	var tIDs []value.TenantID
-	for t, err := range a.services.ts.List(ctx, 0, 0) {
-		if err != nil {
-			return err
-		}
-
-		tIDs = append(tIDs, t.ID())
-	}
-
 	return a.services.es.InitGlobalVersions(ctx,
 		a.fsys,
-		path.Join(a.conf.Directory, "tenants"),
-		tIDs)
+		path.Join(a.conf.Directory, "tenants"))
 }
 
 func (a *Application) listen() error {

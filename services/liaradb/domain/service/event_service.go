@@ -49,14 +49,21 @@ func NewEventService(
 	}
 }
 
-func (es *EventService) InitGlobalVersions(ctx context.Context, fsys filecache.FileSystem, dir string, tIDs []value.TenantID) error {
+func (es *EventService) InitGlobalVersions(ctx context.Context, fsys filecache.FileSystem, dir string) error {
 	tx, err := es.baseService.txManager.Next(ctx)
 	if err != nil {
 		return err
 	}
 
+	defer tx.Release()
+
 	tIDMap := make(map[value.TenantID][]value.PartitionID)
-	for _, tid := range tIDs {
+	for tn, err := range es.tenant.List(ctx, tx) {
+		if err != nil {
+			return err
+		}
+
+		tid := tn.ID()
 		tf := tenantfolder.NewTenantFolder(tid)
 		pids, err := tf.Partitions(fsys, dir)
 		if err != nil {

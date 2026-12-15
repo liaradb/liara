@@ -28,6 +28,163 @@ import (
 	"github.com/liaradb/liaradb/util/testing/storagetesting"
 )
 
+func TestEventService_InitGlobalVersions(t *testing.T) {
+	t.Parallel()
+
+	t.Run("should handle default", should.Sync(func(t *testing.T) {
+		fsys, dir := createFiles()
+		m, _ := createManagerFromFileSystem(t, 1024, 1024, fsys, dir)
+		ic := indexed.New(heap.New())
+		tc := tenant.New(ic)
+
+		es := NewEventService(m,
+			tc,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		if err := es.InitGlobalVersions(t.Context(), fsys, dir); err != nil {
+			t.Fatal(err)
+		}
+	}))
+
+	t.Run("should return error on canceled contexts", should.Sync(func(t *testing.T) {
+		fsys, dir := createFiles()
+		m, _ := createManagerFromFileSystem(t, 1024, 1024, fsys, dir)
+		ic := indexed.New(heap.New())
+		tc := tenant.New(ic)
+
+		es := NewEventService(m,
+			tc,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		if err := es.InitGlobalVersions(ctx, fsys, dir); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
+
+	t.Run("should return error on file error", should.Sync(func(t *testing.T) {
+		fsys, dir := createFiles()
+		m, _ := createManagerFromFileSystem(t, 1024, 1024, fsys, dir)
+		ic := indexed.New(heap.New())
+		tc := tenant.New(ic)
+
+		es := NewEventService(m,
+			tc,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		fs := fsys.(*filecache.Cache).FSYS().(*filetesting.FileSystem)
+		fs.SetFail(true)
+
+		if err := es.InitGlobalVersions(t.Context(), fsys, dir); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
+
+	t.Run("should init global versions", should.Sync(func(t *testing.T) {
+		fsys, dir := createFiles()
+
+		aggregateName := value.NewAggregateName("aggregate")
+		eventName := value.NewEventName("event")
+		aggregateID := value.NewAggregateID("abcd")
+
+		{
+			m, _ := createManagerFromFileSystem(t, 1024, 1024, fsys, dir)
+			ic := indexed.New(heap.New())
+			tc := tenant.New(ic)
+
+			ts := NewTenantService(m, tc)
+			tid0, err := ts.Create(t.Context(), command.CreateTenant{
+				TenantName: value.NewTenantName("tenant 0"),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			es := NewEventService(m,
+				tc,
+				idempotency.New(ic),
+				eventlog.New(ic),
+				keyvalue.New(ic),
+				outbox.New(ic))
+
+			if err := es.Append(t.Context(), command.AppendEvent{
+				TenantID: tid0,
+				Events: []command.EventOptions{{
+					AggregateName: aggregateName,
+					AggregateID:   aggregateID,
+					Name:          eventName,
+					Version:       value.NewVersion(1),
+				}},
+			}); err != nil {
+				t.Fatal(err)
+			}
+
+			m.Shutdown(t.Context(), time.Now())
+		}
+
+		{
+			m, _ := createManagerFromFileSystem(t, 1024, 1024, fsys, dir)
+			ic := indexed.New(heap.New())
+			tc := tenant.New(ic)
+
+			ts := NewTenantService(m, tc)
+			tid0, err := ts.Create(t.Context(), command.CreateTenant{
+				TenantName: value.NewTenantName("tenant 0"),
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			es := NewEventService(m,
+				tc,
+				idempotency.New(ic),
+				eventlog.New(ic),
+				keyvalue.New(ic),
+				outbox.New(ic))
+
+			if err := es.InitGlobalVersions(t.Context(), fsys, dir); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := es.Append(t.Context(), command.AppendEvent{
+				TenantID: tid0,
+				Events: []command.EventOptions{{
+					AggregateName: value.NewAggregateName("aggregate"),
+					AggregateID:   aggregateID,
+					Name:          value.NewEventName("event"),
+					Version:       value.NewVersion(2),
+				}},
+			}); err != nil {
+				t.Fatal(err)
+			}
+
+			c := 1
+			for e, err := range es.Get(t.Context(), tid0, value.NewPartitionID(0), aggregateID) {
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				if gv, want := e.GlobalVersion(), value.NewGlobalVersion(uint64(c)); gv != want {
+					t.Errorf("incorrect global version: %v, expected: %v", gv, want)
+				}
+
+				c++
+			}
+		}
+	}))
+}
+
 func TestEventService_Append(t *testing.T) {
 	t.Parallel()
 
@@ -588,6 +745,18 @@ func createManager(t *testing.T, pageSize int16, maxRecordSize int64) (*transact
 	t.Helper()
 
 	fsys, dir := createFiles()
+	return createManagerFromFileSystem(t, pageSize, maxRecordSize, fsys, dir)
+}
+
+func createManagerFromFileSystem(
+	t *testing.T,
+	pageSize int16,
+	maxRecordSize int64,
+	fsys filecache.FileSystem,
+	dir string,
+) (*transaction.Manager, *storage.Storage) {
+	t.Helper()
+
 	l := createLog(t, fsys, dir, pageSize, maxRecordSize)
 	s := storagetesting.CreateStorageWithFileSystem(t, 256, 1024, fsys, dir)
 
