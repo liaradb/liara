@@ -544,90 +544,80 @@ func TestEventService_Append(t *testing.T) {
 			t.Fatal("should return error")
 		}
 	}))
-}
 
-func TestEventService_Append__Large(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, testEventService_Append__Large)
-}
+	t.Run("should append large", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := tenant.New(ic)
 
-func testEventService_Append__Large(t *testing.T) {
-	m, _ := createManager(t, 1024, 1024)
-	ic := indexed.New(heap.New())
-	ts := tenant.New(ic)
+		es := NewEventService(m,
+			ts,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
 
-	es := NewEventService(m,
-		ts,
-		idempotency.New(ic),
-		eventlog.New(ic),
-		keyvalue.New(ic),
-		outbox.New(ic))
+		tid := initTenant(t, m, ts)
+		aggregateID := value.NewAggregateID(uuid.NewV7().String())
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events: []command.EventOptions{{
+				// ID:         value.NewEventID(),
+				AggregateName: value.NewAggregateName("example"),
+				AggregateID:   aggregateID,
+				Version:       value.NewVersion(1),
+			}},
+		}); err != nil {
+			t.Fatal(err)
+		}
 
-	tid := initTenant(t, m, ts)
-	aggregateID := value.NewAggregateID(uuid.NewV7().String())
-	if err := es.Append(t.Context(), command.AppendEvent{
-		TenantID: tid,
-		Events: []command.EventOptions{{
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events: []command.EventOptions{{
+				// ID:         value.NewEventID(),
+				AggregateName: value.NewAggregateName("example"),
+				AggregateID:   aggregateID,
+				Version:       value.NewVersion(2),
+			}},
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events: []command.EventOptions{{
+				// ID:         value.NewEventID(),
+				AggregateName: value.NewAggregateName("example"),
+				AggregateID:   aggregateID,
+				Version:       value.NewVersion(3),
+			}},
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		synctest.Wait()
+	}))
+
+	t.Run("should return error on invalid version", should.Sync(func(t *testing.T) {
+		es := NewEventService(nil, nil, nil, nil, nil, nil)
+
+		aggregateID := value.NewAggregateID(uuid.NewV7().String())
+		want := command.EventOptions{
 			// ID:         value.NewEventID(),
 			AggregateName: value.NewAggregateName("example"),
 			AggregateID:   aggregateID,
-			Version:       value.NewVersion(1),
-		}},
-	}); err != nil {
-		t.Fatal(err)
-	}
+			Version:       value.NewVersion(0),
+		}
 
-	if err := es.Append(t.Context(), command.AppendEvent{
-		TenantID: tid,
-		Events: []command.EventOptions{{
-			// ID:         value.NewEventID(),
-			AggregateName: value.NewAggregateName("example"),
-			AggregateID:   aggregateID,
-			Version:       value.NewVersion(2),
-		}},
-	}); err != nil {
-		t.Fatal(err)
-	}
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: value.NewTenantID(),
+			Events:   []command.EventOptions{want}},
+		); !errors.Is(err, value.ErrAggregateVersionInvalid) {
+			t.Error("should return error")
+		}
 
-	if err := es.Append(t.Context(), command.AppendEvent{
-		TenantID: tid,
-		Events: []command.EventOptions{{
-			// ID:         value.NewEventID(),
-			AggregateName: value.NewAggregateName("example"),
-			AggregateID:   aggregateID,
-			Version:       value.NewVersion(3),
-		}},
-	}); err != nil {
-		t.Fatal(err)
-	}
-
-	synctest.Wait()
-}
-
-func TestEventService_Append__Invalid(t *testing.T) {
-	t.Parallel()
-	synctest.Test(t, testEventService_Append__Invalid)
-}
-
-func testEventService_Append__Invalid(t *testing.T) {
-	es := NewEventService(nil, nil, nil, nil, nil, nil)
-
-	aggregateID := value.NewAggregateID(uuid.NewV7().String())
-	want := command.EventOptions{
-		// ID:         value.NewEventID(),
-		AggregateName: value.NewAggregateName("example"),
-		AggregateID:   aggregateID,
-		Version:       value.NewVersion(0),
-	}
-
-	if err := es.Append(t.Context(), command.AppendEvent{
-		TenantID: value.NewTenantID(),
-		Events:   []command.EventOptions{want}},
-	); !errors.Is(err, value.ErrAggregateVersionInvalid) {
-		t.Error("should return error")
-	}
-
-	synctest.Wait()
+		synctest.Wait()
+	}))
 }
 
 func TestEventService_TestIdempotency(t *testing.T) {
