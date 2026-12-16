@@ -716,6 +716,70 @@ func TestEventService_TestIdempotency(t *testing.T) {
 	}))
 }
 
+func TestEventService_GetAfterGlobalVersion(t *testing.T) {
+	t.Parallel()
+
+	t.Run("should get all events from 0", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := tenant.New(ic)
+		es := NewEventService(m,
+			ts,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		tid := initTenant(t, m, ts)
+		aggregateName := value.NewAggregateName("example")
+		aggregateID := value.NewAggregateID(uuid.NewV7().String())
+
+		eos := []command.EventOptions{{
+			AggregateName: aggregateName,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(1),
+		}, {
+			AggregateName: aggregateName,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(2),
+		}, {
+			AggregateName: aggregateName,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(3),
+		}}
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events:   eos,
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		c := 0
+		for e, err := range es.GetAfterGlobalVersion(t.Context(),
+			tid,
+			value.NewGlobalVersion(0),
+			value.NewSubVersion(0),
+			value.NewPartitionID(0),
+			100) {
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			eo := eos[c]
+			if v, want := e.AggregateID(), eo.AggregateID; v != want {
+				t.Errorf("incorrect aggregate id: %v, expected: %v", v, want)
+			}
+
+			c++
+		}
+
+		if c != len(eos) {
+			t.Errorf("incorrect count: %v, expected: %v", c, len(eos))
+		}
+	}))
+}
+
 func initTenant(t *testing.T, m *transaction.Manager, ts *tenant.Tenant) value.TenantID {
 	tx, err := m.Next(t.Context())
 	if err != nil {

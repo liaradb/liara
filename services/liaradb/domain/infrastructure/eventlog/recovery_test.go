@@ -111,7 +111,8 @@ func recover(
 	for e, err := range el.EventsAfterGlobalVersion(ctx, tx, tn,
 		value.NewGlobalVersion(0),
 		value.NewSubVersion(0),
-		value.NewGlobalVersion(10)) {
+		value.NewGlobalVersion(10),
+		0) {
 		if err != nil {
 			t.Fatal(err)
 		}

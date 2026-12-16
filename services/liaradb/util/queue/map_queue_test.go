@@ -113,7 +113,7 @@ func TestQueue_PopValue(t *testing.T) {
 	}
 }
 
-func TestQueue_RemoveDefault(t *testing.T) {
+func TestQueue_Remove__Default(t *testing.T) {
 	t.Parallel()
 
 	mq := MapQueue[int, string]{}
@@ -125,7 +125,7 @@ func TestQueue_RemoveDefault(t *testing.T) {
 	}
 }
 
-func TestQueue_RemoveValue(t *testing.T) {
+func TestQueue_Remove__Value(t *testing.T) {
 	t.Parallel()
 
 	mq := MapQueue[int, string]{}
@@ -162,6 +162,26 @@ func TestQueue_RemoveValue(t *testing.T) {
 
 	if _, ok := mq.Remove(3); ok {
 		t.Error("should have been removed")
+	}
+}
+
+func TestQueue_Get(t *testing.T) {
+	t.Parallel()
+
+	mq := MapQueue[int, string]{}
+
+	mq.Push(1, "a")
+
+	if v, ok := mq.Get(2); ok {
+		t.Error("should not return a value")
+	} else if v != "" {
+		t.Errorf("returned incorrect value: %v, expected: %v", v, "")
+	}
+
+	if v, ok := mq.Get(1); !ok {
+		t.Error("should return a value")
+	} else if v != "a" {
+		t.Errorf("returned incorrect value: %v, expected: %v", v, "a")
 	}
 }
 

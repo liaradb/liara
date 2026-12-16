@@ -49,6 +49,16 @@ func (mq *MapQueue[K, V]) IsFirst(k K) bool {
 	return e == mq.list.Front()
 }
 
+func (mq *MapQueue[K, V]) Get(k K) (V, bool) {
+	e, ok := mq.hash[k]
+	if !ok {
+		return mq.zero()
+	}
+
+	t, ok := e.Value.(mapTuple[K, V])
+	return t.value, ok
+}
+
 func (mq *MapQueue[K, V]) Remove(k K) (V, bool) {
 	e, ok := mq.hash[k]
 	if !ok {

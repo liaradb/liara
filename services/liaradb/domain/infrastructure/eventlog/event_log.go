@@ -120,10 +120,11 @@ func (l *EventLog) EventsAfterGlobalVersion(
 	version value.GlobalVersion,
 	sub value.SubVersion,
 	lw value.GlobalVersion,
+	limit value.Limit,
 ) iter.Seq2[*entity.Event, error] {
 	return func(yield func(*entity.Event, error) bool) {
 		c := btree.NewCursor(tx)
-		for sr, err := range c.SearchRange(ctx, tn.Index(2), key.NewKey2(version.Bytes(), int64(sub.Value())), 0, 0) {
+		for sr, err := range c.SearchRange(ctx, tn.Index(2), key.NewKey2(version.Bytes(), int64(sub.Value())), 0, limit.Value()) {
 			if err != nil {
 				yield(nil, err)
 				return

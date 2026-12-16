@@ -35,7 +35,11 @@ func (tv *tableVersion) increment(txid record.TransactionID) value.GlobalVersion
 	defer tv.mux.Unlock()
 
 	tv.version = tv.version.Increment()
-	tv.queue.Push(txid, tv.version)
+
+	if _, ok := tv.queue.Get(txid); !ok {
+		tv.queue.Push(txid, tv.version)
+	}
+
 	return tv.version
 }
 
@@ -45,7 +49,9 @@ func (lwv *tableVersion) complete(txid record.TransactionID) {
 
 	first := lwv.queue.IsFirst(txid)
 	v, ok := lwv.queue.Remove(txid)
-	if first && ok {
+	if lwv.queue.Count() == 0 {
+		lwv.lw = lwv.version
+	} else if first && ok {
 		lwv.lw = v
 	}
 }

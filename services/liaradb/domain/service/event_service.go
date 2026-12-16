@@ -150,7 +150,6 @@ func (es *EventService) append(
 ) error {
 	elt := newEventLogTransaction(es.eventLog, tf)
 
-	gv := es.gvg.Next(cmd.TenantID, tx.ID())
 	defer es.gvg.Complete(cmd.TenantID, tx.ID())
 
 	var sub value.SubVersion
@@ -159,6 +158,7 @@ func (es *EventService) append(
 			return err
 		}
 
+		gv := es.gvg.Next(cmd.TenantID, tx.ID())
 		e, err := entity.NewEvent(em, entity.NewMetadata(cmd), gv, sub)
 		if err != nil {
 			return err
@@ -263,7 +263,7 @@ func (es *EventService) GetAfterGlobalVersion(
 	pid value.PartitionID,
 	limit value.Limit,
 ) iter.Seq2[*entity.Event, error] {
-	if limit == 0 {
+	if limit <= 0 {
 		return func(yield func(*entity.Event, error) bool) {}
 	}
 
@@ -276,11 +276,9 @@ func (es *EventService) GetAfterGlobalVersion(
 
 		defer tx.Release()
 
-		count := 0
 		tn := tenantfolder.NewTenantFolder(tid).EventLog(pid)
-		for e, err := range es.eventLog.EventsAfterGlobalVersion(ctx, tx, tn, version, sub, es.gvg.LowWater(tid)) {
-			count++
-			if !yield(e, err) || count >= limit.Value() {
+		for e, err := range es.eventLog.EventsAfterGlobalVersion(ctx, tx, tn, version, sub, es.gvg.LowWater(tid), limit) {
+			if !yield(e, err) {
 				return
 			}
 		}
