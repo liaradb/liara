@@ -620,6 +620,92 @@ func TestEventService_Append(t *testing.T) {
 	}))
 }
 
+func TestEventService_GetByAggregateIDAndName(t *testing.T) {
+	t.Parallel()
+	t.Skip()
+
+	t.Run("should filter by aggregate id and name", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		ts := tenant.New(ic)
+		es := NewEventService(m,
+			ts,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		tid := initTenant(t, m, ts)
+		aggregateName0 := value.NewAggregateName("example0")
+		aggregateName1 := value.NewAggregateName("example1")
+		aggregateID := value.NewAggregateID(uuid.NewV7().String())
+
+		eos := []command.EventOptions{{
+			// ID:         value.NewEventID(),
+			AggregateName: aggregateName0,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(1),
+		}, {
+			// ID:         value.NewEventID(),
+			AggregateName: aggregateName1,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(1),
+		}, {
+			// ID:         value.NewEventID(),
+			AggregateName: aggregateName0,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(2),
+		}, {
+			// ID:         value.NewEventID(),
+			AggregateName: aggregateName1,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(2),
+		}, {
+			// ID:         value.NewEventID(),
+			AggregateName: aggregateName0,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(3),
+		}, {
+			// ID:         value.NewEventID(),
+			AggregateName: aggregateName1,
+			AggregateID:   aggregateID,
+			Version:       value.NewVersion(3),
+		}}
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events:   eos,
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		c := 0
+		for e, err := range es.GetByAggregateIDAndName(t.Context(), tid, value.NewPartitionID(0), aggregateID, aggregateName1) {
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			eo := eos[2*c]
+
+			if aggregateID, want := e.AggregateID(), eo.AggregateID; aggregateID != want {
+				t.Errorf("incorrect aggregate id: %v, expected: %v", aggregateID, want)
+			}
+			if aggregateName, want := e.AggregateName(), eo.AggregateName; aggregateName != want {
+				t.Errorf("incorrect aggregate name: %v, expected: %v", aggregateName, want)
+			}
+			if v, want := e.Version(), eo.Version; v != want {
+				t.Errorf("incorrect version: %v, expected: %v", v, want)
+			}
+
+			c++
+		}
+
+		for range es.Get(t.Context(), tid, value.NewPartitionID(0), aggregateID) {
+			break
+		}
+	}))
+}
+
 func TestEventService_TestIdempotency(t *testing.T) {
 	t.Parallel()
 

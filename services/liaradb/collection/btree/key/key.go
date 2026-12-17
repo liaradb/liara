@@ -11,6 +11,18 @@ type Key struct {
 	B intKey
 }
 
+type KeyValue[T KeyValue[T]] interface {
+	Equal(b T) bool
+	Greater(b T) bool
+	GreaterEqual(b T) bool
+	Less(b T) bool
+	LessEqual(b T) bool
+	Read(data []byte)
+	Size() int
+	String() string
+	Write(data []byte)
+}
+
 func NewKey(a []byte) Key {
 	return Key{A: stringKey(a)}
 }
