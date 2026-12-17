@@ -75,94 +75,102 @@ func TestQueue_IsFirst(t *testing.T) {
 func TestQueue_PopDefault(t *testing.T) {
 	t.Parallel()
 
-	mq := MapQueue[int, string]{}
+	t.Run("should handle default", func(t *testing.T) {
+		t.Parallel()
 
-	if v, ok := mq.Pop(); ok {
-		t.Error("should not return a value")
-	} else if v != "" {
-		t.Errorf("should not return a value")
-	}
-}
+		mq := MapQueue[int, string]{}
 
-func TestQueue_PopValue(t *testing.T) {
-	t.Parallel()
+		if v, ok := mq.Pop(); ok {
+			t.Error("should not return a value")
+		} else if v != "" {
+			t.Errorf("should not return a value")
+		}
+	})
 
-	mq := MapQueue[int, string]{}
+	t.Run("should return value", func(t *testing.T) {
+		t.Parallel()
 
-	mq.Push(1, "a")
-	mq.Push(2, "b")
+		mq := MapQueue[int, string]{}
 
-	if v, ok := mq.Pop(); !ok {
-		t.Error("should return a value")
-	} else if v != "a" {
-		t.Errorf("returned incorrect value: %v, expected: %v", v, "a")
-	}
+		mq.Push(1, "a")
+		mq.Push(2, "b")
 
-	if v, ok := mq.Pop(); !ok {
-		t.Error("should return a value")
-	} else if v != "b" {
-		t.Errorf("returned incorrect value: %v, expected: %v", v, "b")
-	}
+		if v, ok := mq.Pop(); !ok {
+			t.Error("should return a value")
+		} else if v != "a" {
+			t.Errorf("returned incorrect value: %v, expected: %v", v, "a")
+		}
 
-	if _, ok := mq.Remove(1); ok {
-		t.Error("should have been removed")
-	}
+		if v, ok := mq.Pop(); !ok {
+			t.Error("should return a value")
+		} else if v != "b" {
+			t.Errorf("returned incorrect value: %v, expected: %v", v, "b")
+		}
 
-	if _, ok := mq.Remove(2); ok {
-		t.Error("should have been removed")
-	}
+		if _, ok := mq.Remove(1); ok {
+			t.Error("should have been removed")
+		}
+
+		if _, ok := mq.Remove(2); ok {
+			t.Error("should have been removed")
+		}
+	})
 }
 
 func TestQueue_Remove__Default(t *testing.T) {
 	t.Parallel()
 
-	mq := MapQueue[int, string]{}
+	t.Run("should handle default", func(t *testing.T) {
+		t.Parallel()
 
-	if v, ok := mq.Remove(1); ok {
-		t.Error("should not return a value")
-	} else if v != "" {
-		t.Errorf("should not return a value")
-	}
-}
+		mq := MapQueue[int, string]{}
 
-func TestQueue_Remove__Value(t *testing.T) {
-	t.Parallel()
+		if v, ok := mq.Remove(1); ok {
+			t.Error("should not return a value")
+		} else if v != "" {
+			t.Errorf("should not return a value")
+		}
+	})
 
-	mq := MapQueue[int, string]{}
+	t.Run("should remove value", func(t *testing.T) {
+		t.Parallel()
 
-	mq.Push(1, "a")
-	mq.Push(2, "b")
-	mq.Push(3, "c")
+		mq := MapQueue[int, string]{}
 
-	if v, ok := mq.Remove(2); !ok {
-		t.Error("should return a value")
-	} else if v != "b" {
-		t.Errorf("returned incorrect value: %v, expected: %v", v, "b")
-	}
+		mq.Push(1, "a")
+		mq.Push(2, "b")
+		mq.Push(3, "c")
 
-	if v, ok := mq.Remove(3); !ok {
-		t.Error("should return a value")
-	} else if v != "c" {
-		t.Errorf("returned incorrect value: %v, expected: %v", v, "c")
-	}
+		if v, ok := mq.Remove(2); !ok {
+			t.Error("should return a value")
+		} else if v != "b" {
+			t.Errorf("returned incorrect value: %v, expected: %v", v, "b")
+		}
 
-	if v, ok := mq.Remove(1); !ok {
-		t.Error("should return a value")
-	} else if v != "a" {
-		t.Errorf("returned incorrect value: %v, expected: %v", v, "a")
-	}
+		if v, ok := mq.Remove(3); !ok {
+			t.Error("should return a value")
+		} else if v != "c" {
+			t.Errorf("returned incorrect value: %v, expected: %v", v, "c")
+		}
 
-	if _, ok := mq.Remove(1); ok {
-		t.Error("should have been removed")
-	}
+		if v, ok := mq.Remove(1); !ok {
+			t.Error("should return a value")
+		} else if v != "a" {
+			t.Errorf("returned incorrect value: %v, expected: %v", v, "a")
+		}
 
-	if _, ok := mq.Remove(2); ok {
-		t.Error("should have been removed")
-	}
+		if _, ok := mq.Remove(1); ok {
+			t.Error("should have been removed")
+		}
 
-	if _, ok := mq.Remove(3); ok {
-		t.Error("should have been removed")
-	}
+		if _, ok := mq.Remove(2); ok {
+			t.Error("should have been removed")
+		}
+
+		if _, ok := mq.Remove(3); ok {
+			t.Error("should have been removed")
+		}
+	})
 }
 
 func TestQueue_Get(t *testing.T) {
