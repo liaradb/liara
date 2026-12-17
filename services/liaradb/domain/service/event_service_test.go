@@ -719,34 +719,66 @@ func TestEventService_TestIdempotency(t *testing.T) {
 func TestEventService_GetAfterGlobalVersion(t *testing.T) {
 	t.Parallel()
 
+	aggregateName := value.NewAggregateName("example")
+	aggregateID := value.NewAggregateID(uuid.NewV7().String())
+
+	eos := []command.EventOptions{{
+		AggregateName: aggregateName,
+		AggregateID:   aggregateID,
+		Version:       value.NewVersion(1),
+	}, {
+		AggregateName: aggregateName,
+		AggregateID:   aggregateID,
+		Version:       value.NewVersion(2),
+	}, {
+		AggregateName: aggregateName,
+		AggregateID:   aggregateID,
+		Version:       value.NewVersion(3),
+	}}
+
+	t.Run("should noop if limit is <= 0", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		idp := idempotency.New(ic)
+		ob := outbox.New(ic)
+		tn := tenant.New(ic)
+		es := NewEventService(m,
+			tn,
+			idp,
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			ob)
+
+		c := 0
+		for _, err := range es.GetAfterGlobalVersion(t.Context(),
+			value.NewTenantID(),
+			value.NewGlobalVersion(0),
+			value.NewSubVersion(0),
+			value.NewPartitionID(0),
+			0,
+		) {
+			c++
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		if c != 0 {
+			t.Errorf("incorrect count: %v, expected: %v", c, 0)
+		}
+	}))
+
 	t.Run("should get all events from 0", should.Sync(func(t *testing.T) {
 		m, _ := createManager(t, 1024, 1024)
 		ic := indexed.New(heap.New())
-		ts := tenant.New(ic)
+		tn := tenant.New(ic)
 		es := NewEventService(m,
-			ts,
+			tn,
 			idempotency.New(ic),
 			eventlog.New(ic),
 			keyvalue.New(ic),
 			outbox.New(ic))
 
-		tid := initTenant(t, m, ts)
-		aggregateName := value.NewAggregateName("example")
-		aggregateID := value.NewAggregateID(uuid.NewV7().String())
-
-		eos := []command.EventOptions{{
-			AggregateName: aggregateName,
-			AggregateID:   aggregateID,
-			Version:       value.NewVersion(1),
-		}, {
-			AggregateName: aggregateName,
-			AggregateID:   aggregateID,
-			Version:       value.NewVersion(2),
-		}, {
-			AggregateName: aggregateName,
-			AggregateID:   aggregateID,
-			Version:       value.NewVersion(3),
-		}}
+		tid := initTenant(t, m, tn)
 
 		if err := es.Append(t.Context(), command.AppendEvent{
 			TenantID: tid,
@@ -770,6 +802,9 @@ func TestEventService_GetAfterGlobalVersion(t *testing.T) {
 			if v, want := e.AggregateID(), eo.AggregateID; v != want {
 				t.Errorf("incorrect aggregate id: %v, expected: %v", v, want)
 			}
+			if v, want := e.Version(), eo.Version; v != want {
+				t.Errorf("incorrect version: %v, expected: %v", v, want)
+			}
 
 			c++
 		}
@@ -778,6 +813,338 @@ func TestEventService_GetAfterGlobalVersion(t *testing.T) {
 			t.Errorf("incorrect count: %v, expected: %v", c, len(eos))
 		}
 	}))
+
+	t.Run("should get all events from 2", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		tn := tenant.New(ic)
+		es := NewEventService(m,
+			tn,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		tid := initTenant(t, m, tn)
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events:   eos,
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		i := 1
+		c := 0
+		for e, err := range es.GetAfterGlobalVersion(t.Context(),
+			tid,
+			value.NewGlobalVersion(2),
+			value.NewSubVersion(0),
+			value.NewPartitionID(0),
+			100) {
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			eo := eos[i]
+			if v, want := e.AggregateID(), eo.AggregateID; v != want {
+				t.Errorf("incorrect aggregate id: %v, expected: %v", v, want)
+			}
+			if v, want := e.Version(), eo.Version; v != want {
+				t.Errorf("incorrect version: %v, expected: %v", v, want)
+			}
+
+			i++
+			c++
+		}
+
+		if c != len(eos[1:]) {
+			t.Errorf("incorrect count: %v, expected: %v", c, len(eos[1:]))
+		}
+	}))
+
+	t.Run("should handle canceled contexts", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		tn := tenant.New(ic)
+		es := NewEventService(m,
+			tn,
+			idempotency.New(ic),
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			outbox.New(ic))
+
+		tid := initTenant(t, m, tn)
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events:   eos,
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		c := 0
+		for _, err := range es.GetAfterGlobalVersion(ctx,
+			tid,
+			value.NewGlobalVersion(0),
+			value.NewSubVersion(0),
+			value.NewPartitionID(0),
+			100) {
+			c++
+			if err == nil {
+				t.Fatal("should return error")
+			}
+		}
+
+		if c != 1 {
+			t.Errorf("incorrect count: %v, expected: %v", c, 1)
+		}
+	}))
+}
+
+func TestEventService_GetByOutbox(t *testing.T) {
+	t.Parallel()
+
+	aggregateName := value.NewAggregateName("example")
+	aggregateID := value.NewAggregateID(uuid.NewV7().String())
+
+	eos := []command.EventOptions{{
+		AggregateName: aggregateName,
+		AggregateID:   aggregateID,
+		Version:       value.NewVersion(1),
+	}, {
+		AggregateName: aggregateName,
+		AggregateID:   aggregateID,
+		Version:       value.NewVersion(2),
+	}, {
+		AggregateName: aggregateName,
+		AggregateID:   aggregateID,
+		Version:       value.NewVersion(3),
+	}}
+
+	t.Run("should noop if limit is <= 0", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		idp := idempotency.New(ic)
+		ob := outbox.New(ic)
+		tn := tenant.New(ic)
+		es := NewEventService(m,
+			tn,
+			idp,
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			ob)
+
+		c := 0
+		for _, err := range es.GetByOutbox(t.Context(), value.NewTenantID(), value.NewOutboxID(), 0) {
+			c++
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		if c != 0 {
+			t.Errorf("incorrect count: %v, expected: %v", c, 0)
+		}
+	}))
+
+	t.Run("should get all events from 0", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		idp := idempotency.New(ic)
+		ob := outbox.New(ic)
+		tn := tenant.New(ic)
+		os := NewOutboxService(m,
+			tn,
+			idp,
+			ob)
+		es := NewEventService(m,
+			tn,
+			idp,
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			ob)
+
+		tid := initTenant(t, m, tn)
+		oid := initOutbox(t, os, tid)
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events:   eos,
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		c := 0
+		for e, err := range es.GetByOutbox(t.Context(), tid, oid, 100) {
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			eo := eos[c]
+			if v, want := e.AggregateID(), eo.AggregateID; v != want {
+				t.Errorf("incorrect aggregate id: %v, expected: %v", v, want)
+			}
+			if v, want := e.Version(), eo.Version; v != want {
+				t.Errorf("incorrect version: %v, expected: %v", v, want)
+			}
+
+			c++
+		}
+
+		if c != len(eos) {
+			t.Errorf("incorrect count: %v, expected: %v", c, len(eos))
+		}
+
+		for range es.GetByOutbox(t.Context(), tid, oid, 100) {
+			break
+		}
+	}))
+
+	t.Run("should get all events from 2", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		idp := idempotency.New(ic)
+		ob := outbox.New(ic)
+		tn := tenant.New(ic)
+		os := NewOutboxService(m,
+			tn,
+			idp,
+			ob)
+		es := NewEventService(m,
+			tn,
+			idp,
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			ob)
+
+		tid := initTenant(t, m, tn)
+		oid := initOutbox(t, os, tid)
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events:   eos,
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.UpdateOutboxPosition(t.Context(), tid, oid,
+			value.NewGlobalVersion(2),
+			value.NewSubVersion(0),
+		); err != nil {
+			t.Fatal(err)
+		}
+
+		i := 1
+		c := 0
+		for e, err := range es.GetByOutbox(t.Context(), tid, oid, 100) {
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			eo := eos[i]
+			if v, want := e.AggregateID(), eo.AggregateID; v != want {
+				t.Errorf("incorrect aggregate id: %v, expected: %v", v, want)
+			}
+			if v, want := e.Version(), eo.Version; v != want {
+				t.Errorf("incorrect version: %v, expected: %v", v, want)
+			}
+
+			i++
+			c++
+		}
+
+		if c != len(eos[1:]) {
+			t.Errorf("incorrect count: %v, expected: %v", c, len(eos[1:]))
+		}
+	}))
+
+	t.Run("should return error if outbox not found", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		idp := idempotency.New(ic)
+		ob := outbox.New(ic)
+		tn := tenant.New(ic)
+		es := NewEventService(m,
+			tn,
+			idp,
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			ob)
+
+		tid := initTenant(t, m, tn)
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events:   eos,
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		c := 0
+		for _, err := range es.GetByOutbox(t.Context(), tid, value.NewOutboxID(), 100) {
+			c++
+			if err == nil {
+				t.Fatal("should return error")
+			}
+		}
+		if c != 1 {
+			t.Errorf("incorrect count: %v, expected: %v", c, 1)
+		}
+	}))
+
+	t.Run("should handle canceled contexts", should.Sync(func(t *testing.T) {
+		m, _ := createManager(t, 1024, 1024)
+		ic := indexed.New(heap.New())
+		idp := idempotency.New(ic)
+		ob := outbox.New(ic)
+		tn := tenant.New(ic)
+		os := NewOutboxService(m,
+			tn,
+			idp,
+			ob)
+		es := NewEventService(m,
+			tn,
+			idp,
+			eventlog.New(ic),
+			keyvalue.New(ic),
+			ob)
+
+		tid := initTenant(t, m, tn)
+		oid := initOutbox(t, os, tid)
+
+		if err := es.Append(t.Context(), command.AppendEvent{
+			TenantID: tid,
+			Events:   eos,
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+
+		c := 0
+		for _, err := range es.GetByOutbox(ctx, tid, oid, 100) {
+			c++
+			if err == nil {
+				t.Fatal("should return error")
+			}
+		}
+		if c != 1 {
+			t.Errorf("incorrect count: %v, expected: %v", c, 1)
+		}
+	}))
+}
+
+func initOutbox(t *testing.T, os *OutboxService, tid value.TenantID) value.OutboxID {
+	oid, err := os.CreateOutbox(t.Context(), tid, value.NewPartitionID(0))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return oid
 }
 
 func initTenant(t *testing.T, m *transaction.Manager, ts *tenant.Tenant) value.TenantID {

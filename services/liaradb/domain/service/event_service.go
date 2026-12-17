@@ -282,7 +282,6 @@ func (es *EventService) GetAfterGlobalVersion(
 				return
 			}
 		}
-
 	}
 }
 
@@ -292,6 +291,10 @@ func (es *EventService) GetByOutbox(
 	oid value.OutboxID,
 	limit value.Limit,
 ) iter.Seq2[*entity.Event, error] {
+	if limit <= 0 {
+		return func(yield func(*entity.Event, error) bool) {}
+	}
+
 	return func(yield func(*entity.Event, error) bool) {
 		tx, err := es.initTransaction(ctx, tid)
 		if err != nil {
