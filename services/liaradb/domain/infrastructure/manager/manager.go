@@ -11,11 +11,9 @@ import (
 	"github.com/liaradb/liaradb/encoder/base"
 	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/encoder/raw"
-	"github.com/liaradb/liaradb/storage/buffer"
 )
 
 type Manager struct {
-	s  *buffer.Storage
 	kv *keyvalue.KeyValue
 	tn tablename.TableName
 }
