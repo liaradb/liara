@@ -8,8 +8,8 @@ import (
 	"github.com/liaradb/liaradb/collection/btree/keynode"
 	"github.com/liaradb/liaradb/collection/btree/leafnode"
 	"github.com/liaradb/liaradb/collection/log"
-	"github.com/liaradb/liaradb/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/recovery/logpage"
 )
 
 type search struct {
