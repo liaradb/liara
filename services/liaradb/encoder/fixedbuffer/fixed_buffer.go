@@ -1,21 +1,21 @@
-package buffer
+package fixedbuffer
 
 import "io"
 
 // Implements Reader and Writer methods, backed by a fixed size slice.
-type Buffer struct {
+type FixedBuffer struct {
 	data   []byte
 	cursor int64
 }
 
-func New(size int) *Buffer {
-	return &Buffer{
+func New(size int) *FixedBuffer {
+	return &FixedBuffer{
 		data: make([]byte, size),
 	}
 }
 
-func NewFromSlice(data []byte) *Buffer {
-	return &Buffer{
+func NewFromSlice(data []byte) *FixedBuffer {
+	return &FixedBuffer{
 		data: data,
 	}
 }
@@ -28,27 +28,27 @@ type w interface {
 	io.WriterAt
 }
 
-var _ w = (*Buffer)(nil)
+var _ w = (*FixedBuffer)(nil)
 
-func (b *Buffer) Clear() {
+func (b *FixedBuffer) Clear() {
 	clear(b.data)
 	b.cursor = 0
 }
 
-func (b *Buffer) ClearAfter(n int) {
+func (b *FixedBuffer) ClearAfter(n int) {
 	clear(b.data[n:])
 }
 
-func (b *Buffer) Reset(data []byte) {
+func (b *FixedBuffer) Reset(data []byte) {
 	b.data = data
 	b.cursor = 0
 }
 
-func (b *Buffer) Bytes() []byte { return b.data }
-func (b *Buffer) Length() int   { return len(b.data) }
-func (b *Buffer) Cursor() int64 { return b.cursor }
+func (b *FixedBuffer) Bytes() []byte { return b.data }
+func (b *FixedBuffer) Length() int   { return len(b.data) }
+func (b *FixedBuffer) Cursor() int64 { return b.cursor }
 
-func (b *Buffer) Read(p []byte) (n int, err error) {
+func (b *FixedBuffer) Read(p []byte) (n int, err error) {
 	if b.cursor > int64(len(b.data)) {
 		return 0, io.EOF
 	}
@@ -60,7 +60,7 @@ func (b *Buffer) Read(p []byte) (n int, err error) {
 	return
 }
 
-func (b *Buffer) ReadAt(p []byte, off int64) (n int, err error) {
+func (b *FixedBuffer) ReadAt(p []byte, off int64) (n int, err error) {
 	if off < 0 {
 		return 0, ErrUnderflow
 	}
@@ -69,7 +69,7 @@ func (b *Buffer) ReadAt(p []byte, off int64) (n int, err error) {
 	return b.Read(p)
 }
 
-func (b *Buffer) Seek(offset int64, whence int) (int64, error) {
+func (b *FixedBuffer) Seek(offset int64, whence int) (int64, error) {
 	c := b.cursor
 	switch whence {
 	case io.SeekStart:
@@ -90,11 +90,11 @@ func (b *Buffer) Seek(offset int64, whence int) (int64, error) {
 	return b.cursor, nil
 }
 
-func (b *Buffer) SeekStart() {
+func (b *FixedBuffer) SeekStart() {
 	b.cursor = 0
 }
 
-func (b *Buffer) Write(p []byte) (n int, err error) {
+func (b *FixedBuffer) Write(p []byte) (n int, err error) {
 	if len(p) == 0 {
 		return 0, nil
 	}
@@ -110,7 +110,7 @@ func (b *Buffer) Write(p []byte) (n int, err error) {
 	return
 }
 
-func (b *Buffer) WriteAt(p []byte, off int64) (n int, err error) {
+func (b *FixedBuffer) WriteAt(p []byte, off int64) (n int, err error) {
 	if off < 0 {
 		return 0, ErrUnderflow
 	}

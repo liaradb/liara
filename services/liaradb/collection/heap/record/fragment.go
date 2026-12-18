@@ -6,7 +6,7 @@ import (
 
 	"github.com/liaradb/liaradb/collection/log"
 	"github.com/liaradb/liaradb/encoder/base"
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/encoder/page"
 	"github.com/liaradb/liaradb/encoder/wrap"
 	"github.com/liaradb/liaradb/recovery/logpage"
@@ -26,7 +26,7 @@ type Fragment struct {
 	nextBlockID wrap.Int64
 	nextSlotID  wrap.Int16
 	crc         wrap.Int32
-	buffer      *buffer.Buffer
+	buffer      *fixedbuffer.FixedBuffer
 	size        int16
 	base        []byte
 }
@@ -56,7 +56,7 @@ func newFragment(
 		nextBlockID: nextBlockID,
 		nextSlotID:  nextSlotID,
 		crc:         crc,
-		buffer:      buffer.NewFromSlice(data),
+		buffer:      fixedbuffer.NewFromSlice(data),
 		size:        int16(len(data)),
 	}
 }

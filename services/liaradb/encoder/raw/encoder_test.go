@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/util/testing/iotesting"
 )
 
@@ -129,7 +129,7 @@ func TestByteEncoder__Short(t *testing.T) {
 	t.Parallel()
 
 	t.Run("should return err on buffer too short for size", func(t *testing.T) {
-		b := buffer.New(1)
+		b := fixedbuffer.New(1)
 
 		want := []byte{1, 2, 3, 4, 5}
 		if err := Write(b, want); err != io.ErrShortWrite {
@@ -147,7 +147,7 @@ func TestByteEncoder__Short(t *testing.T) {
 	})
 
 	t.Run("should return err on buffer too short for value", func(t *testing.T) {
-		b := buffer.New(5)
+		b := fixedbuffer.New(5)
 
 		want := []byte{1, 2, 3, 4, 5}
 		if err := Write(b, want); err != io.ErrShortWrite {
@@ -194,7 +194,7 @@ func TestReadShortString__Error(t *testing.T) {
 
 	t.Run("should return error on empty reader", func(t *testing.T) {
 		var s string
-		b := buffer.New(0)
+		b := fixedbuffer.New(0)
 
 		if err := ReadShortString(b, &s); err == nil {
 			t.Error("should return error")
@@ -203,7 +203,7 @@ func TestReadShortString__Error(t *testing.T) {
 
 	t.Run("should return error on short reader", func(t *testing.T) {
 		var s string
-		b := buffer.New(1)
+		b := fixedbuffer.New(1)
 
 		if err := WriteInt8(b, uint8(1)); err != nil {
 			t.Fatal(err)
@@ -224,7 +224,7 @@ func TestWriteShortString__Error(t *testing.T) {
 
 	t.Run("should return error on empty reader", func(t *testing.T) {
 		var s string
-		b := buffer.New(0)
+		b := fixedbuffer.New(0)
 
 		if err := WriteShortString(b, s); err == nil {
 			t.Error("should return error")
@@ -233,7 +233,7 @@ func TestWriteShortString__Error(t *testing.T) {
 
 	t.Run("should return error on short reader", func(t *testing.T) {
 		var s string = "a"
-		b := buffer.New(1)
+		b := fixedbuffer.New(1)
 
 		if err := WriteShortString(b, s); err == nil {
 			t.Error("should return error")
@@ -242,7 +242,7 @@ func TestWriteShortString__Error(t *testing.T) {
 
 	t.Run("should return error on long string", func(t *testing.T) {
 		s := string(make([]byte, 256))
-		b := buffer.New(256)
+		b := fixedbuffer.New(256)
 
 		if err := WriteShortString(b, s); err == nil {
 			t.Error("should return error")
@@ -319,7 +319,7 @@ func TestReadString__Error(t *testing.T) {
 
 	t.Run("should return error on empty reader", func(t *testing.T) {
 		var s string
-		b := buffer.New(0)
+		b := fixedbuffer.New(0)
 
 		if err := ReadString(b, &s); err == nil {
 			t.Error("should return error")
@@ -328,7 +328,7 @@ func TestReadString__Error(t *testing.T) {
 
 	t.Run("should return error on short reader", func(t *testing.T) {
 		var s string
-		b := buffer.New(4)
+		b := fixedbuffer.New(4)
 
 		if err := WriteInt32(b, int32(1)); err != nil {
 			t.Fatal(err)
@@ -349,7 +349,7 @@ func TestWriteString__Error(t *testing.T) {
 
 	t.Run("should return error on empty reader", func(t *testing.T) {
 		var s string
-		b := buffer.New(0)
+		b := fixedbuffer.New(0)
 
 		if err := WriteString(b, s); err == nil {
 			t.Error("should return error")
@@ -358,7 +358,7 @@ func TestWriteString__Error(t *testing.T) {
 
 	t.Run("should return error on short reader", func(t *testing.T) {
 		var s string = "a"
-		b := buffer.New(4)
+		b := fixedbuffer.New(4)
 
 		if err := WriteString(b, s); err == nil {
 			t.Error("should return error")
@@ -368,7 +368,7 @@ func TestWriteString__Error(t *testing.T) {
 
 func TestReadInt8__Error(t *testing.T) {
 	var i int8
-	b := buffer.New(0)
+	b := fixedbuffer.New(0)
 	if err := ReadInt8(b, &i); err == nil {
 		t.Error("should return error")
 	}
@@ -376,7 +376,7 @@ func TestReadInt8__Error(t *testing.T) {
 
 func TestReadInt16__Error(t *testing.T) {
 	var i int16
-	b := buffer.New(1)
+	b := fixedbuffer.New(1)
 	if err := ReadInt16(b, &i); err == nil {
 		t.Error("should return error")
 	}
@@ -384,7 +384,7 @@ func TestReadInt16__Error(t *testing.T) {
 
 func TestReadInt32__Error(t *testing.T) {
 	var i int32
-	b := buffer.New(1)
+	b := fixedbuffer.New(1)
 	if err := ReadInt32(b, &i); err == nil {
 		t.Error("should return error")
 	}
@@ -392,7 +392,7 @@ func TestReadInt32__Error(t *testing.T) {
 
 func TestReadInt64__Error(t *testing.T) {
 	var i int64
-	b := buffer.New(1)
+	b := fixedbuffer.New(1)
 	if err := ReadInt64(b, &i); err == nil {
 		t.Error("should return error")
 	}

@@ -5,7 +5,7 @@ import (
 	"context"
 	"iter"
 
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/recovery/logpage"
 	"github.com/liaradb/liaradb/recovery/pageiterator"
@@ -250,7 +250,7 @@ func (l *Log) Checkpoint(
 func (cv *Log) txIDsToData(
 	txids []record.TransactionID,
 ) ([]byte, error) {
-	b := buffer.New(len(txids) * record.TransactionIDSize)
+	b := fixedbuffer.New(len(txids) * record.TransactionIDSize)
 
 	for _, txid := range txids {
 		if err := txid.Write(b); err != nil {

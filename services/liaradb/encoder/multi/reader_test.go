@@ -5,13 +5,13 @@ import (
 	"io"
 	"testing"
 
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 )
 
 func TestReaderWriter(t *testing.T) {
 	t.Parallel()
 
-	a, b, c := buffer.New(8), buffer.New(8), buffer.New(8)
+	a, b, c := fixedbuffer.New(8), fixedbuffer.New(8), fixedbuffer.New(8)
 
 	w := NewWriter(a, b, c)
 	r := NewReader(a, b, c)
@@ -46,7 +46,7 @@ func TestReaderWriter(t *testing.T) {
 func TestReaderWriter_Append(t *testing.T) {
 	t.Parallel()
 
-	a, b, c := buffer.New(8), buffer.New(8), buffer.New(8)
+	a, b, c := fixedbuffer.New(8), fixedbuffer.New(8), fixedbuffer.New(8)
 
 	w := NewWriter[io.Writer]()
 	w.Append(a)
@@ -88,7 +88,7 @@ func TestReaderWriter_Append(t *testing.T) {
 func TestReader__Error(t *testing.T) {
 	t.Parallel()
 
-	a, b, c := buffer.New(8), &errorWriter{}, buffer.New(8)
+	a, b, c := fixedbuffer.New(8), &errorWriter{}, fixedbuffer.New(8)
 	r := NewReader[io.Reader](a, b, c)
 
 	result := make([]byte, 24)
@@ -100,7 +100,7 @@ func TestReader__Error(t *testing.T) {
 func TestWriter__Error(t *testing.T) {
 	t.Parallel()
 
-	a, b, c := buffer.New(8), &errorWriter{}, buffer.New(8)
+	a, b, c := fixedbuffer.New(8), &errorWriter{}, fixedbuffer.New(8)
 	w := NewWriter[io.Writer](a, b, c)
 
 	want := make([]byte, 0, 24)

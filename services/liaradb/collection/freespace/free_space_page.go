@@ -1,7 +1,7 @@
 package freespace
 
 import (
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/storage/link"
 )
 
@@ -37,7 +37,7 @@ type PageID int64
 
 type Page struct {
 	id       PageID
-	b        *buffer.Buffer
+	b        *fixedbuffer.FixedBuffer
 	data     []byte
 	tree     []byte
 	level0   []byte

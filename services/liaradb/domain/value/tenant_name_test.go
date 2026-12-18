@@ -3,13 +3,13 @@ package value
 import (
 	"testing"
 
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 )
 
 func TestTenantName(t *testing.T) {
 	n := NewTenantName("name")
 
-	b := buffer.New(n.Size())
+	b := fixedbuffer.New(n.Size())
 	if err := n.Write(b); err != nil {
 		t.Fatal(err)
 	}

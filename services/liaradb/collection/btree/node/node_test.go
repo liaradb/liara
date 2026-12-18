@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/encoder/page"
 	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/transaction/bufferlist"
@@ -94,7 +94,7 @@ func TestNode_Append(t *testing.T) {
 			t.Error("should get a buffer")
 		}
 
-		if _, err := buffer.NewFromSlice(b0).Write(v0); err != nil {
+		if _, err := fixedbuffer.NewFromSlice(b0).Write(v0); err != nil {
 			t.Error(err)
 		}
 
@@ -113,7 +113,7 @@ func TestNode_Append(t *testing.T) {
 			t.Error("should get a buffer")
 		}
 
-		if _, err := buffer.NewFromSlice(b1).Write(v1); err != nil {
+		if _, err := fixedbuffer.NewFromSlice(b1).Write(v1); err != nil {
 			t.Error(err)
 		}
 
@@ -132,7 +132,7 @@ func TestNode_Append(t *testing.T) {
 		// }
 
 		r0 := make([]byte, 5)
-		if _, err := buffer.NewFromSlice(b0).Read(r0); err != nil {
+		if _, err := fixedbuffer.NewFromSlice(b0).Read(r0); err != nil {
 			t.Error(err)
 		}
 
@@ -145,7 +145,7 @@ func TestNode_Append(t *testing.T) {
 		// }
 
 		r1 := make([]byte, 5)
-		if _, err := buffer.NewFromSlice(b1).Read(r1); err != nil {
+		if _, err := fixedbuffer.NewFromSlice(b1).Read(r1); err != nil {
 			t.Error(err)
 		}
 
@@ -230,7 +230,7 @@ func TestNode_Insert(t *testing.T) {
 			t.Fatal("should get a buffer")
 		}
 
-		if _, err := buffer.NewFromSlice(b0).Write(v0); err != nil {
+		if _, err := fixedbuffer.NewFromSlice(b0).Write(v0); err != nil {
 			t.Fatal(err)
 		}
 
@@ -245,7 +245,7 @@ func TestNode_Insert(t *testing.T) {
 			t.Fatal("should get a buffer")
 		}
 
-		if _, err := buffer.NewFromSlice(b1).Write(v1); err != nil {
+		if _, err := fixedbuffer.NewFromSlice(b1).Write(v1); err != nil {
 			t.Fatal(err)
 		}
 
@@ -260,7 +260,7 @@ func TestNode_Insert(t *testing.T) {
 		// }
 
 		r0 := make([]byte, 5)
-		if _, err := buffer.NewFromSlice(b0).Read(r0); err != nil {
+		if _, err := fixedbuffer.NewFromSlice(b0).Read(r0); err != nil {
 			t.Fatal(err)
 		}
 
@@ -273,7 +273,7 @@ func TestNode_Insert(t *testing.T) {
 		// }
 
 		r1 := make([]byte, 5)
-		if _, err := buffer.NewFromSlice(b1).Read(r1); err != nil {
+		if _, err := fixedbuffer.NewFromSlice(b1).Read(r1); err != nil {
 			t.Fatal(err)
 		}
 
@@ -359,7 +359,7 @@ func TestNode_Child(t *testing.T) {
 
 		n.CommitAppend(16)
 
-		if _, err := buffer.NewFromSlice(b0).Write(values[0]); err != nil {
+		if _, err := fixedbuffer.NewFromSlice(b0).Write(values[0]); err != nil {
 			t.Error(err)
 		}
 
@@ -370,7 +370,7 @@ func TestNode_Child(t *testing.T) {
 
 		n.CommitAppend(16)
 
-		if _, err := buffer.NewFromSlice(b1).Write(values[1]); err != nil {
+		if _, err := fixedbuffer.NewFromSlice(b1).Write(values[1]); err != nil {
 			t.Error(err)
 		}
 
@@ -378,7 +378,7 @@ func TestNode_Child(t *testing.T) {
 		for i := range link.SlotID(2) {
 			c := n.Child(i)
 			v := make([]byte, 5)
-			if _, err := buffer.NewFromSlice(c).Read(v); err != nil {
+			if _, err := fixedbuffer.NewFromSlice(c).Read(v); err != nil {
 				t.Fatal(err)
 			}
 
@@ -415,7 +415,7 @@ func TestNode_Children(t *testing.T) {
 
 			n.CommitAppend(itemSize * int16(len(v)))
 
-			if _, err := buffer.NewFromSlice(b).Write(v); err != nil {
+			if _, err := fixedbuffer.NewFromSlice(b).Write(v); err != nil {
 				t.Error(err)
 			}
 		}
@@ -423,7 +423,7 @@ func TestNode_Children(t *testing.T) {
 		result := make([][]byte, 0, len(values))
 		for c := range n.Children() {
 			v := make([]byte, 2)
-			if _, err := buffer.NewFromSlice(c).Read(v); err != nil {
+			if _, err := fixedbuffer.NewFromSlice(c).Read(v); err != nil {
 				t.Fatal(err)
 			}
 
@@ -464,7 +464,7 @@ func TestNode_ChildrenRange(t *testing.T) {
 
 			n.CommitAppend(itemSize * int16(len(v)))
 
-			if _, err := buffer.NewFromSlice(b0).Write(v); err != nil {
+			if _, err := fixedbuffer.NewFromSlice(b0).Write(v); err != nil {
 				t.Error(err)
 			}
 		}
@@ -472,7 +472,7 @@ func TestNode_ChildrenRange(t *testing.T) {
 		result := make([][]byte, 0, len(values))
 		for c := range n.ChildrenRange(1, 4) {
 			v := make([]byte, 2)
-			if _, err := buffer.NewFromSlice(c).Read(v); err != nil {
+			if _, err := fixedbuffer.NewFromSlice(c).Read(v); err != nil {
 				t.Fatal(err)
 			}
 
@@ -525,7 +525,7 @@ func TestNode_Clear(t *testing.T) {
 				t.Error("should get a buffer")
 			}
 
-			if _, err := buffer.NewFromSlice(b).Write(v); err != nil {
+			if _, err := fixedbuffer.NewFromSlice(b).Write(v); err != nil {
 				t.Error(err)
 			}
 
@@ -537,7 +537,7 @@ func TestNode_Clear(t *testing.T) {
 		result := make([][]byte, 0, len(values))
 		for c := range n.Children() {
 			v := make([]byte, 2)
-			if _, err := buffer.NewFromSlice(c).Read(v); err != nil {
+			if _, err := fixedbuffer.NewFromSlice(c).Read(v); err != nil {
 				t.Fatal(err)
 			}
 

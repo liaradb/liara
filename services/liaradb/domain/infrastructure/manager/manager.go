@@ -9,7 +9,7 @@ import (
 	"github.com/liaradb/liaradb/domain/infrastructure/keyvalue"
 	"github.com/liaradb/liaradb/domain/infrastructure/tenantfolder"
 	"github.com/liaradb/liaradb/encoder/base"
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/encoder/raw"
 	"github.com/liaradb/liaradb/storage"
 )
@@ -33,7 +33,7 @@ func (m *Manager) Get(ctx context.Context, tx indexed.Transaction, k key.Key) (i
 		return 0, err
 	}
 
-	b := buffer.NewFromSlice(d)
+	b := fixedbuffer.NewFromSlice(d)
 	var i int64
 	return i, raw.ReadInt64(b, &i)
 }
@@ -49,7 +49,7 @@ func (m *Manager) List(ctx context.Context, tx indexed.Transaction) ([]int64, er
 			return nil, err
 		}
 
-		b := buffer.NewFromSlice(d)
+		b := fixedbuffer.NewFromSlice(d)
 		var i int64
 		if err := raw.ReadInt64(b, &i); err != nil {
 			return nil, err

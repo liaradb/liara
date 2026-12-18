@@ -5,7 +5,7 @@ import (
 	"testing"
 	"uuid"
 
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 )
 
 func TestID_NewIDFromUUID(t *testing.T) {
@@ -69,7 +69,7 @@ func TestID_Read_Write(t *testing.T) {
 func TestID_Read_Write__Error(t *testing.T) {
 	t.Parallel()
 
-	buf := buffer.New(15)
+	buf := fixedbuffer.New(15)
 
 	b := NewID()
 	if err := b.Write(buf); err == nil {

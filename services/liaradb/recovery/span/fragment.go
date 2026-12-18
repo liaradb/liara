@@ -2,7 +2,7 @@ package span
 
 import (
 	"github.com/liaradb/liaradb/encoder/base"
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/encoder/page"
 	"github.com/liaradb/liaradb/encoder/wrap"
 )
@@ -17,7 +17,7 @@ type Fragment struct {
 	count  wrap.Int16
 	index  wrap.Int16
 	crc    wrap.Int32
-	buffer *buffer.Buffer
+	buffer *fixedbuffer.FixedBuffer
 }
 
 func newFragment(header []byte, data []byte) *Fragment {
@@ -28,7 +28,7 @@ func newFragment(header []byte, data []byte) *Fragment {
 		count:  count,
 		index:  index,
 		crc:    crc,
-		buffer: buffer.NewFromSlice(data),
+		buffer: fixedbuffer.NewFromSlice(data),
 	}
 }
 

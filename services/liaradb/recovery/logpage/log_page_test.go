@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 )
 
 func TestLogPage_AddHandler(t *testing.T) {
@@ -119,7 +119,7 @@ func TestLogPage_Replace(t *testing.T) {
 		t.Error("should not equal new data")
 	}
 
-	b := buffer.NewFromSlice(data)
+	b := fixedbuffer.NewFromSlice(data)
 	if err := p.Replace(b); err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func TestLogPage_Replace__Error(t *testing.T) {
 
 	p := New(256, 8)
 
-	b := buffer.New(0)
+	b := fixedbuffer.New(0)
 	if err := p.Replace(b); err == nil {
 		t.Error("should return error")
 	}

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 )
 
 func TestTime(t *testing.T) {
@@ -55,7 +55,7 @@ func TestTime_WriteRead__Error(t *testing.T) {
 	tm := NewTime(now)
 
 	// Test first error
-	buf := buffer.New(7)
+	buf := fixedbuffer.New(7)
 
 	if err := tm.Write(buf); err == nil {
 		t.Fatal("should return error")
@@ -68,7 +68,7 @@ func TestTime_WriteRead__Error(t *testing.T) {
 	}
 
 	// Test second error
-	buf = buffer.New(15)
+	buf = fixedbuffer.New(15)
 
 	if err := tm.Write(buf); err == nil {
 		t.Fatal("should return error")

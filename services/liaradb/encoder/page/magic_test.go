@@ -4,7 +4,7 @@ import (
 	"io"
 	"testing"
 
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/util/testing/iotesting"
 )
 
@@ -77,23 +77,23 @@ func TestMagic_Validate(t *testing.T) {
 func TestMagic_Read(t *testing.T) {
 	for message, c := range map[string]struct {
 		skip  bool
-		b     *buffer.Buffer
+		b     *fixedbuffer.FixedBuffer
 		valid bool
 	}{
 		"should handle empty": {
-			b:     buffer.New(4),
+			b:     fixedbuffer.New(4),
 			valid: true,
 		},
 		"should handle free": {
-			b:     buffer.NewFromSlice([]byte(MagicFree.String())),
+			b:     fixedbuffer.NewFromSlice([]byte(MagicFree.String())),
 			valid: true,
 		},
 		"should handle page": {
-			b:     buffer.NewFromSlice([]byte(MagicPage.String())),
+			b:     fixedbuffer.NewFromSlice([]byte(MagicPage.String())),
 			valid: true,
 		},
 		"should return error on unknown": {
-			b:     buffer.NewFromSlice([]byte("abcd")),
+			b:     fixedbuffer.NewFromSlice([]byte("abcd")),
 			valid: false,
 		},
 	} {
@@ -119,7 +119,7 @@ func TestMagic_Read(t *testing.T) {
 }
 
 func TestMagic_Read__Error(t *testing.T) {
-	b := buffer.New(0)
+	b := fixedbuffer.New(0)
 	var m Magic
 	if err := m.Read(b); err == nil {
 		t.Error("should return error")

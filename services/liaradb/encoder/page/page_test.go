@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/encoder/scan"
 	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/util/testing/should"
@@ -61,7 +61,7 @@ func TestPage_Replace(t *testing.T) {
 	p := New(20, 4, 4)
 
 	want := []byte{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 0, 0, 0, 0}
-	b := buffer.NewFromSlice(want)
+	b := fixedbuffer.NewFromSlice(want)
 	if err := p.Replace(b); err != nil {
 		t.Fatal(err)
 	}

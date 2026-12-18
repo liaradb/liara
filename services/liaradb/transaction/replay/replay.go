@@ -7,7 +7,7 @@ import (
 	"github.com/liaradb/liaradb/collection/btree/node"
 	heaprecord "github.com/liaradb/liaradb/collection/heap/record"
 	"github.com/liaradb/liaradb/collection/tablename"
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/encoder/page"
 	"github.com/liaradb/liaradb/recovery/logpage"
 	"github.com/liaradb/liaradb/storage"
@@ -91,7 +91,7 @@ func (*Replay) txIDsFromData(
 	data []byte,
 ) iter.Seq2[record.TransactionID, error] {
 	return func(yield func(record.TransactionID, error) bool) {
-		b := buffer.NewFromSlice(data)
+		b := fixedbuffer.NewFromSlice(data)
 		for range len(data) / record.TransactionIDSize {
 			txID := record.TransactionID{}
 			err := txID.Read(b)

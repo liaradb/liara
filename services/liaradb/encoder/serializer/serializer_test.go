@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/liaradb/liaradb/encoder/base"
-	"github.com/liaradb/liaradb/encoder/buffer"
+	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 )
 
 func TestWriteAllReadAll(t *testing.T) {
@@ -41,7 +41,7 @@ func TestWriteAllReadAll(t *testing.T) {
 func TestWriteAllReadAll__Error(t *testing.T) {
 	t.Parallel()
 
-	buf := buffer.New(0)
+	buf := fixedbuffer.New(0)
 
 	a := base.String("a")
 	b := base.String("b")
