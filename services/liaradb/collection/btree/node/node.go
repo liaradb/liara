@@ -9,7 +9,7 @@ import (
 	"github.com/liaradb/liaradb/encoder/page"
 	"github.com/liaradb/liaradb/storage/buffer/link"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
-	"github.com/liaradb/liaradb/transaction/bufferlist"
+	"github.com/liaradb/liaradb/storage/transaction/bufferlist"
 )
 
 type Node struct {

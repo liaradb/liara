@@ -18,7 +18,7 @@ import (
 	"github.com/liaradb/liaradb/domain/service/globalversion"
 	"github.com/liaradb/liaradb/domain/value"
 	"github.com/liaradb/liaradb/filecache"
-	"github.com/liaradb/liaradb/transaction"
+	"github.com/liaradb/liaradb/storage/transaction"
 )
 
 type EventService struct {

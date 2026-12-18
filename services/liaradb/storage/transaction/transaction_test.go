@@ -11,7 +11,7 @@ import (
 	"github.com/liaradb/liaradb/domain/value"
 	"github.com/liaradb/liaradb/storage/buffer/link"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
-	"github.com/liaradb/liaradb/transaction/record"
+	"github.com/liaradb/liaradb/storage/transaction/record"
 	"github.com/liaradb/liaradb/util/testing/should"
 	"github.com/liaradb/liaradb/util/testing/storagetesting"
 )

@@ -13,8 +13,8 @@ import (
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/storage/recovery/segment"
-	"github.com/liaradb/liaradb/transaction"
-	"github.com/liaradb/liaradb/transaction/log"
+	"github.com/liaradb/liaradb/storage/transaction"
+	"github.com/liaradb/liaradb/storage/transaction/log"
 	"google.golang.org/grpc"
 )
 

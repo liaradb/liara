@@ -8,7 +8,7 @@ import (
 	"github.com/liaradb/liaradb/domain/entity"
 	"github.com/liaradb/liaradb/domain/infrastructure/tenant"
 	"github.com/liaradb/liaradb/domain/value"
-	"github.com/liaradb/liaradb/transaction"
+	"github.com/liaradb/liaradb/storage/transaction"
 )
 
 type TenantService struct {

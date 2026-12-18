@@ -8,7 +8,7 @@ import (
 	"github.com/liaradb/liaradb/domain/entity"
 	"github.com/liaradb/liaradb/domain/infrastructure/eventlog"
 	"github.com/liaradb/liaradb/domain/infrastructure/tenantfolder"
-	"github.com/liaradb/liaradb/transaction"
+	"github.com/liaradb/liaradb/storage/transaction"
 	"github.com/liaradb/liaradb/util/set"
 )
 

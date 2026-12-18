@@ -8,7 +8,7 @@ import (
 	"github.com/liaradb/liaradb/collection/heap/record"
 	"github.com/liaradb/liaradb/collection/log"
 	"github.com/liaradb/liaradb/storage/buffer/link"
-	"github.com/liaradb/liaradb/transaction/bufferlist"
+	"github.com/liaradb/liaradb/storage/transaction/bufferlist"
 )
 
 type Tip struct {

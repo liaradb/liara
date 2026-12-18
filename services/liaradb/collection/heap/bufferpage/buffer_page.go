@@ -5,7 +5,7 @@ import (
 	"github.com/liaradb/liaradb/collection/log"
 	"github.com/liaradb/liaradb/storage/buffer/link"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
-	"github.com/liaradb/liaradb/transaction/bufferlist"
+	"github.com/liaradb/liaradb/storage/transaction/bufferlist"
 )
 
 // TODO: Track dirty pages inside and outside transaction

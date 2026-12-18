@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/liaradb/liaradb/domain/value"
-	"github.com/liaradb/liaradb/transaction/record"
+	"github.com/liaradb/liaradb/storage/transaction/record"
 )
 
 func TestGenerator(t *testing.T) {

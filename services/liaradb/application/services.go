@@ -10,7 +10,7 @@ import (
 	"github.com/liaradb/liaradb/domain/infrastructure/outbox"
 	"github.com/liaradb/liaradb/domain/infrastructure/tenant"
 	"github.com/liaradb/liaradb/domain/service"
-	"github.com/liaradb/liaradb/transaction"
+	"github.com/liaradb/liaradb/storage/transaction"
 )
 
 type services struct {

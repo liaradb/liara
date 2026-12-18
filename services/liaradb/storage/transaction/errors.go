@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/liaradb/liaradb/transaction/record"
+	"github.com/liaradb/liaradb/storage/transaction/record"
 )
 
 var (

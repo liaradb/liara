@@ -8,11 +8,11 @@ import (
 
 	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
-	"github.com/liaradb/liaradb/transaction/bufferlist"
-	"github.com/liaradb/liaradb/transaction/locktable"
-	"github.com/liaradb/liaradb/transaction/log"
-	"github.com/liaradb/liaradb/transaction/record"
-	"github.com/liaradb/liaradb/transaction/replay"
+	"github.com/liaradb/liaradb/storage/transaction/bufferlist"
+	"github.com/liaradb/liaradb/storage/transaction/locktable"
+	"github.com/liaradb/liaradb/storage/transaction/log"
+	"github.com/liaradb/liaradb/storage/transaction/record"
+	"github.com/liaradb/liaradb/storage/transaction/replay"
 	"github.com/liaradb/liaradb/util/async"
 	"github.com/liaradb/liaradb/util/set"
 )

@@ -14,7 +14,7 @@ import (
 	"github.com/liaradb/liaradb/storage/recovery/recordqueue"
 	"github.com/liaradb/liaradb/storage/recovery/segment"
 	"github.com/liaradb/liaradb/storage/recovery/span"
-	"github.com/liaradb/liaradb/transaction/record"
+	"github.com/liaradb/liaradb/storage/transaction/record"
 	"github.com/liaradb/liaradb/util/iterator"
 )
 
