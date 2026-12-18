@@ -1,4 +1,4 @@
-package storage
+package buffer
 
 import (
 	"context"
@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/liaradb/liaradb/filecache"
-	"github.com/liaradb/liaradb/storage/link"
-	"github.com/liaradb/liaradb/storage/pool"
+	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/buffer/pool"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 	"github.com/liaradb/liaradb/util/testing/should"
 )

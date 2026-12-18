@@ -12,7 +12,7 @@ import (
 	"github.com/liaradb/liaradb/controller"
 	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/recovery/segment"
-	"github.com/liaradb/liaradb/storage"
+	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/transaction"
 	"github.com/liaradb/liaradb/transaction/log"
 	"google.golang.org/grpc"
@@ -33,7 +33,7 @@ const (
 )
 
 func New(conf configuration, fsys *filecache.Cache) *Application {
-	s := storage.New(
+	s := buffer.New(
 		fsys,
 		conf.Buffers,
 		int16(conf.BlockSize),

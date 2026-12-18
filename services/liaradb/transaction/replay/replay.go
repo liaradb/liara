@@ -10,20 +10,20 @@ import (
 	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/encoder/page"
 	"github.com/liaradb/liaradb/recovery/logpage"
-	"github.com/liaradb/liaradb/storage"
+	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/transaction/log"
 	"github.com/liaradb/liaradb/transaction/record"
 	"github.com/liaradb/liaradb/util/set"
 )
 
 type Replay struct {
-	s     *storage.Storage
+	s     *buffer.Storage
 	log   *log.Log
 	txIDs set.Set[record.TransactionID]
 }
 
 func NewReplay(
-	s *storage.Storage,
+	s *buffer.Storage,
 	log *log.Log,
 ) *Replay {
 	return &Replay{
@@ -217,7 +217,7 @@ func (re *Replay) recoverRollback() error {
 	return nil
 }
 
-func (re *Replay) getPage(r *record.Record, b *storage.Buffer) *page.Page {
+func (re *Replay) getPage(r *record.Record, b *buffer.Buffer) *page.Page {
 	if tablename.IsBTree(r.FileRecordID().FileBlockID().FileName().String()) {
 		return heaprecord.NewPage(b.Raw()).Page
 	}

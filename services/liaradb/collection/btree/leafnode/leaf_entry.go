@@ -2,7 +2,7 @@ package leafnode
 
 import (
 	"github.com/liaradb/liaradb/collection/btree/key"
-	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/buffer/link"
 )
 
 type leafEntry struct {

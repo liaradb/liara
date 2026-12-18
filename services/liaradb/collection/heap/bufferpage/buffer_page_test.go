@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/liaradb/liaradb/recovery/logpage"
-	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/buffer/link"
 	"github.com/liaradb/liaradb/util/testing/should"
 	"github.com/liaradb/liaradb/util/testing/storagetesting"
 	"github.com/liaradb/liaradb/util/testing/txtesting"

@@ -10,7 +10,7 @@ import (
 	"github.com/liaradb/liaradb/collection/heap/record"
 	"github.com/liaradb/liaradb/collection/tablename"
 	"github.com/liaradb/liaradb/encoder/serializer"
-	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/buffer/link"
 )
 
 // TODO: Create a shared goroutine for each file to manage storage

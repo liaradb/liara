@@ -5,12 +5,12 @@ import (
 	"testing/synctest"
 
 	"github.com/liaradb/liaradb/filecache"
-	"github.com/liaradb/liaradb/storage"
+	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 )
 
 type Storage struct {
-	Storage *storage.Storage
+	Storage *buffer.Storage
 	FSys    filecache.FileSystem
 }
 
@@ -41,17 +41,17 @@ func Sync(max int, bs int16, f func(*testing.T, Storage)) func(*testing.T) {
 	return func(t *testing.T) { SyncTest(t, max, bs, f) }
 }
 
-func CreateStorage(t *testing.T, max int, bs int16) *storage.Storage {
+func CreateStorage(t *testing.T, max int, bs int16) *buffer.Storage {
 	t.Helper()
 
 	fsys := filetesting.New(nil)
 	return CreateStorageWithFileSystem(t, max, bs, fsys, ".")
 }
 
-func CreateStorageWithFileSystem(t *testing.T, max int, bs int16, fsys filecache.FileSystem, dir string) *storage.Storage {
+func CreateStorageWithFileSystem(t *testing.T, max int, bs int16, fsys filecache.FileSystem, dir string) *buffer.Storage {
 	t.Helper()
 
-	s := storage.New(fsys, max, bs, dir)
+	s := buffer.New(fsys, max, bs, dir)
 	if err := s.Run(t.Context()); err != nil {
 		t.Fatal(err)
 	}

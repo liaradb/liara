@@ -20,7 +20,7 @@ import (
 	"github.com/liaradb/liaradb/domain/query"
 	"github.com/liaradb/liaradb/domain/value"
 	"github.com/liaradb/liaradb/filecache"
-	"github.com/liaradb/liaradb/storage"
+	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/transaction"
 	"github.com/liaradb/liaradb/transaction/log"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
@@ -1248,7 +1248,7 @@ func initTenant(t *testing.T, m *transaction.Manager, ts *tenant.Tenant) value.T
 	return tid
 }
 
-func createManager(t *testing.T, pageSize int16, maxRecordSize int64) (*transaction.Manager, *storage.Storage) {
+func createManager(t *testing.T, pageSize int16, maxRecordSize int64) (*transaction.Manager, *buffer.Storage) {
 	t.Helper()
 
 	fsys, dir := createFiles()
@@ -1261,7 +1261,7 @@ func createManagerFromFileSystem(
 	maxRecordSize int64,
 	fsys filecache.FileSystem,
 	dir string,
-) (*transaction.Manager, *storage.Storage) {
+) (*transaction.Manager, *buffer.Storage) {
 	t.Helper()
 
 	l := createLog(t, fsys, dir, pageSize, maxRecordSize)

@@ -1,10 +1,10 @@
-package storage
+package buffer
 
 import (
 	"context"
 	"iter"
 
-	"github.com/liaradb/liaradb/storage/pool"
+	"github.com/liaradb/liaradb/storage/buffer/pool"
 )
 
 type returnProcessor struct {

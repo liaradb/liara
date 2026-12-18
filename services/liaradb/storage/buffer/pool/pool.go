@@ -5,8 +5,8 @@ import (
 	"iter"
 
 	"github.com/liaradb/liaradb/filecache"
-	"github.com/liaradb/liaradb/storage/link"
-	"github.com/liaradb/liaradb/storage/queue"
+	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/buffer/queue"
 )
 
 type Pool struct {

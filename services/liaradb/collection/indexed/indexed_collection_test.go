@@ -13,7 +13,7 @@ import (
 	"github.com/liaradb/liaradb/collection/heap/record"
 	"github.com/liaradb/liaradb/collection/tablename"
 	"github.com/liaradb/liaradb/encoder/base"
-	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/buffer/link"
 	"github.com/liaradb/liaradb/util/testing/storagetesting"
 	"github.com/liaradb/liaradb/util/testing/txtesting"
 )

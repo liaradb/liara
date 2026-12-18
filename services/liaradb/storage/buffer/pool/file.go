@@ -5,7 +5,7 @@ import (
 	"path"
 
 	"github.com/liaradb/liaradb/filecache"
-	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/buffer/link"
 )
 
 type File struct {

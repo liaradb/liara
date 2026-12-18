@@ -9,7 +9,7 @@ import (
 	"github.com/liaradb/liaradb/collection/heap/tip"
 	"github.com/liaradb/liaradb/collection/log"
 	"github.com/liaradb/liaradb/encoder/serializer"
-	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/buffer/link"
 )
 
 type Heap struct {

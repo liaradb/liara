@@ -3,16 +3,16 @@ package bufferlist
 import (
 	"context"
 
-	"github.com/liaradb/liaradb/storage"
-	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/buffer"
+	"github.com/liaradb/liaradb/storage/buffer/link"
 )
 
 type BufferList struct {
-	storage *storage.Storage
+	storage *buffer.Storage
 	buffers map[link.FileBlockID]*Buffer
 }
 
-func NewBufferList(s *storage.Storage) *BufferList {
+func NewBufferList(s *buffer.Storage) *BufferList {
 	return &BufferList{
 		storage: s,
 		buffers: make(map[link.FileBlockID]*Buffer),

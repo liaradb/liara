@@ -1,4 +1,4 @@
-package storage
+package buffer
 
 type dirtyResult struct {
 	buffer *Buffer

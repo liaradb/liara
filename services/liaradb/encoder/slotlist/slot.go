@@ -1,6 +1,6 @@
 package slotlist
 
-import "github.com/liaradb/liaradb/storage/link"
+import "github.com/liaradb/liaradb/storage/buffer/link"
 
 type Slot struct {
 	index  link.SlotID // TODO: Do we need index?  It's currently just for compacting.

@@ -5,8 +5,8 @@ import (
 
 	"github.com/liaradb/liaradb/collection/tablename"
 	"github.com/liaradb/liaradb/recovery/logpage"
-	"github.com/liaradb/liaradb/storage"
-	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/buffer"
+	"github.com/liaradb/liaradb/storage/buffer/link"
 	"github.com/liaradb/liaradb/transaction/bufferlist"
 	"github.com/liaradb/liaradb/transaction/record"
 )
@@ -20,7 +20,7 @@ type Transaction struct {
 	bl      bufferlist.BufferList
 }
 
-func New(s *storage.Storage) *Transaction {
+func New(s *buffer.Storage) *Transaction {
 	return &Transaction{
 		bl: *bufferlist.NewBufferList(s),
 	}

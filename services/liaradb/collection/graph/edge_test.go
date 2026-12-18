@@ -3,7 +3,7 @@ package graph
 import (
 	"testing"
 
-	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/buffer/link"
 )
 
 func TestEdge(t *testing.T) {

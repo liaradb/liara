@@ -6,7 +6,7 @@ import (
 
 	"github.com/liaradb/liaradb/encoder/slotlist"
 	"github.com/liaradb/liaradb/encoder/wrap"
-	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/buffer/link"
 )
 
 const (

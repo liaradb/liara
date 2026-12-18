@@ -1,17 +1,17 @@
 package bufferlist
 
 import (
-	"github.com/liaradb/liaradb/storage"
-	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/buffer"
+	"github.com/liaradb/liaradb/storage/buffer/link"
 )
 
 type Buffer struct {
 	bl    *BufferList
-	b     *storage.Buffer
+	b     *buffer.Buffer
 	dirty bool
 }
 
-func NewBuffer(bl *BufferList, b *storage.Buffer) *Buffer {
+func NewBuffer(bl *BufferList, b *buffer.Buffer) *Buffer {
 	return &Buffer{
 		bl: bl,
 		b:  b,

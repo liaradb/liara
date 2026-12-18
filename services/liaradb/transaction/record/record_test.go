@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/liaradb/liaradb/recovery/logpage"
-	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/buffer/link"
 )
 
 func TestRecord(t *testing.T) {

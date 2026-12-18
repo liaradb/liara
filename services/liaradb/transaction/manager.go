@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/liaradb/liaradb/recovery/logpage"
-	"github.com/liaradb/liaradb/storage"
+	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/transaction/bufferlist"
 	"github.com/liaradb/liaradb/transaction/locktable"
 	"github.com/liaradb/liaradb/transaction/log"
@@ -24,7 +24,7 @@ const (
 
 type Manager struct {
 	log           *log.Log
-	storage       *storage.Storage
+	storage       *buffer.Storage
 	lockTable     *locktable.LockTable[ItemID]
 	transactionID record.TransactionID
 	txReqs        async.Handler[struct{}, *Transaction]
@@ -35,7 +35,7 @@ type Manager struct {
 
 func NewManager(
 	log *log.Log,
-	storage *storage.Storage,
+	storage *buffer.Storage,
 	ltInSize int,
 ) *Manager {
 	return &Manager{
