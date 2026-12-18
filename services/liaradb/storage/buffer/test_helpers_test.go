@@ -6,7 +6,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/liaradb/liaradb/filecache"
+	"github.com/liaradb/liaradb/storage/filecache"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 )
 

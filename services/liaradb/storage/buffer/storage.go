@@ -4,9 +4,9 @@ import (
 	"context"
 	"iter"
 
-	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/buffer/link"
 	"github.com/liaradb/liaradb/storage/buffer/pool"
+	"github.com/liaradb/liaradb/storage/filecache"
 	"github.com/liaradb/liaradb/util/async"
 	"github.com/liaradb/liaradb/util/iterator"
 )

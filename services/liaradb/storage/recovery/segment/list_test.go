@@ -8,7 +8,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/liaradb/liaradb/filecache"
+	"github.com/liaradb/liaradb/storage/filecache"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 	"github.com/liaradb/liaradb/util/testing/should"

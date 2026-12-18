@@ -11,9 +11,9 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/buffer/link"
 	"github.com/liaradb/liaradb/storage/buffer/pool"
+	"github.com/liaradb/liaradb/storage/filecache"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 	"github.com/liaradb/liaradb/util/testing/should"
 )

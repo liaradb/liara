@@ -4,8 +4,8 @@ import (
 	"errors"
 	"path"
 
-	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/filecache"
 )
 
 type File struct {

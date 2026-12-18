@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/synctest"
 
-	"github.com/liaradb/liaradb/filecache"
+	"github.com/liaradb/liaradb/storage/filecache"
 	"github.com/liaradb/liaradb/storage/transaction/log"
 	"github.com/liaradb/liaradb/storage/transaction/record"
 	"github.com/liaradb/liaradb/util/testing/filetesting"

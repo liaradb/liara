@@ -6,7 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/liaradb/liaradb/application"
-	"github.com/liaradb/liaradb/filecache"
+	"github.com/liaradb/liaradb/storage/filecache"
 )
 
 var (

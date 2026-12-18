@@ -3,7 +3,7 @@ package filetesting
 import (
 	"testing"
 
-	"github.com/liaradb/liaradb/filecache"
+	"github.com/liaradb/liaradb/storage/filecache"
 )
 
 func TestNewDiskFileCache(t *testing.T) {

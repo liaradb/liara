@@ -6,7 +6,7 @@ import (
 	"io/fs"
 	"iter"
 
-	"github.com/liaradb/liaradb/filecache"
+	"github.com/liaradb/liaradb/storage/filecache"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 )
 

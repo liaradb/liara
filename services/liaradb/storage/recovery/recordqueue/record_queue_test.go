@@ -5,7 +5,7 @@ import (
 	"testing/synctest"
 
 	"github.com/liaradb/liaradb/encoder/raw"
-	"github.com/liaradb/liaradb/filecache"
+	"github.com/liaradb/liaradb/storage/filecache"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/recovery/pagepool"
 	"github.com/liaradb/liaradb/storage/recovery/segment"

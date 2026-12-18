@@ -13,8 +13,8 @@ import (
 	"github.com/liaradb/liaradb/domain/entity"
 	"github.com/liaradb/liaradb/domain/infrastructure/tenantfolder"
 	"github.com/liaradb/liaradb/domain/value"
-	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/buffer"
+	"github.com/liaradb/liaradb/storage/filecache"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 	"github.com/liaradb/liaradb/util/testing/txtesting"
 )

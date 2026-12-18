@@ -4,9 +4,9 @@ import (
 	"context"
 	"iter"
 
-	"github.com/liaradb/liaradb/filecache"
 	"github.com/liaradb/liaradb/storage/buffer/link"
 	"github.com/liaradb/liaradb/storage/buffer/queue"
+	"github.com/liaradb/liaradb/storage/filecache"
 )
 
 type Pool struct {

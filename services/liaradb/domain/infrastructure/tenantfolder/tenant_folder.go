@@ -11,7 +11,7 @@ import (
 
 	"github.com/liaradb/liaradb/collection/tablename"
 	"github.com/liaradb/liaradb/domain/value"
-	"github.com/liaradb/liaradb/filecache"
+	"github.com/liaradb/liaradb/storage/filecache"
 )
 
 var eventLogRegexp = regexp.MustCompile("event_log--([0-9a-f]*).col")
