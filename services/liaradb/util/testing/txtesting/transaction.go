@@ -8,7 +8,6 @@ import (
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/transaction/bufferlist"
 	"github.com/liaradb/liaradb/storage/transaction/record"
-	"github.com/liaradb/liaradb/structure/tablename"
 )
 
 type Transaction struct {
@@ -16,7 +15,7 @@ type Transaction struct {
 	lsn     logpage.LogSequenceNumber
 	records []*record.Record
 	err     error
-	locks   map[tablename.TableName]map[string]int
+	locks   map[string]map[string]int
 	bl      bufferlist.BufferList
 }
 
@@ -33,14 +32,14 @@ func (t *Transaction) SetError(err error) {
 func (t *Transaction) LogSequenceNumber() logpage.LogSequenceNumber { return t.lsn }
 func (t *Transaction) Records() []*record.Record                    { return t.records }
 
-func (t *Transaction) SLock(ctx context.Context, tn tablename.TableName, key string) error {
+func (t *Transaction) SLock(ctx context.Context, store string, key string) error {
 	if t.locks == nil {
-		t.locks = make(map[tablename.TableName]map[string]int)
+		t.locks = make(map[string]map[string]int)
 	}
-	locks, ok := t.locks[tn]
+	locks, ok := t.locks[store]
 	if !ok {
 		locks = make(map[string]int)
-		t.locks[tn] = locks
+		t.locks[store] = locks
 	}
 
 	if locks[key] < 2 {
@@ -50,14 +49,14 @@ func (t *Transaction) SLock(ctx context.Context, tn tablename.TableName, key str
 	return nil
 }
 
-func (t *Transaction) XLock(ctx context.Context, tn tablename.TableName, key string) error {
+func (t *Transaction) XLock(ctx context.Context, store string, key string) error {
 	if t.locks == nil {
-		t.locks = make(map[tablename.TableName]map[string]int)
+		t.locks = make(map[string]map[string]int)
 	}
-	locks, ok := t.locks[tn]
+	locks, ok := t.locks[store]
 	if !ok {
 		locks = make(map[string]int)
-		t.locks[tn] = locks
+		t.locks[store] = locks
 	}
 
 	if locks[key] < 2 {
@@ -67,12 +66,12 @@ func (t *Transaction) XLock(ctx context.Context, tn tablename.TableName, key str
 	return nil
 }
 
-func (t *Transaction) IsLocked(tn tablename.TableName, key string) bool {
+func (t *Transaction) IsLocked(store string, key string) bool {
 	if t.locks == nil {
 		return false
 	}
 
-	locks, ok := t.locks[tn]
+	locks, ok := t.locks[store]
 	if !ok {
 		return false
 	}
@@ -80,12 +79,12 @@ func (t *Transaction) IsLocked(tn tablename.TableName, key string) bool {
 	return locks[key] > 0
 }
 
-func (t *Transaction) IsSLocked(tn tablename.TableName, key string) bool {
+func (t *Transaction) IsSLocked(store string, key string) bool {
 	if t.locks == nil {
 		return false
 	}
 
-	locks, ok := t.locks[tn]
+	locks, ok := t.locks[store]
 	if !ok {
 		return false
 	}
@@ -93,12 +92,12 @@ func (t *Transaction) IsSLocked(tn tablename.TableName, key string) bool {
 	return locks[key] == 1
 }
 
-func (t *Transaction) IsXLocked(tn tablename.TableName, key string) bool {
+func (t *Transaction) IsXLocked(store string, key string) bool {
 	if t.locks == nil {
 		return false
 	}
 
-	locks, ok := t.locks[tn]
+	locks, ok := t.locks[store]
 	if !ok {
 		return false
 	}

@@ -83,7 +83,7 @@ func (l *EventLog) GetAggregate(
 	id value.AggregateID,
 ) iter.Seq2[*entity.Event, error] {
 	return func(yield func(*entity.Event, error) bool) {
-		if err := tx.SLock(ctx, tn, id.String()); err != nil {
+		if err := tx.SLock(ctx, tn.String(), id.String()); err != nil {
 			yield(nil, err)
 			return
 		}
@@ -95,7 +95,7 @@ func (l *EventLog) GetAggregate(
 				return
 			}
 
-			if err := tx.SLock(ctx, tn, sr.Key.String()); err != nil {
+			if err := tx.SLock(ctx, tn.String(), sr.Key.String()); err != nil {
 				yield(nil, err)
 				return
 			}
@@ -130,7 +130,7 @@ func (l *EventLog) EventsAfterGlobalVersion(
 				return
 			}
 
-			if err := tx.SLock(ctx, tn, sr.Key.String()); err != nil {
+			if err := tx.SLock(ctx, tn.String(), sr.Key.String()); err != nil {
 				yield(nil, err)
 				return
 			}

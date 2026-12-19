@@ -33,7 +33,7 @@ func Test__Lock(t *testing.T) {
 		tx := Transaction{}
 
 		tf := tenantfolder.NewTenantFolder(value.NewTenantID())
-		tn := tf.Tenant()
+		tn := tf.Tenant().String()
 
 		if tx.IsLocked(tn, "key") {
 			t.Error("should not be locked")
@@ -54,13 +54,13 @@ func Test__Lock(t *testing.T) {
 		tx := Transaction{}
 
 		tf := tenantfolder.NewTenantFolder(value.NewTenantID())
-		tn0 := tf.Tenant()
+		tn0 := tf.Tenant().String()
 
 		if err := tx.SLock(t.Context(), tn0, "key"); err != nil {
 			t.Error(err)
 		}
 
-		tn1 := tf.Outbox()
+		tn1 := tf.Outbox().String()
 
 		if tx.IsLocked(tn1, "key") {
 			t.Error("should not be locked")
@@ -81,7 +81,7 @@ func Test__Lock(t *testing.T) {
 		tx := Transaction{}
 
 		tf := tenantfolder.NewTenantFolder(value.NewTenantID())
-		tn := tf.Tenant()
+		tn := tf.Tenant().String()
 
 		if err := tx.SLock(t.Context(), tn, "key"); err != nil {
 			t.Error(err)
@@ -106,7 +106,7 @@ func Test__Lock(t *testing.T) {
 		tx := Transaction{}
 
 		tf := tenantfolder.NewTenantFolder(value.NewTenantID())
-		tn := tf.Tenant()
+		tn := tf.Tenant().String()
 
 		if err := tx.SLock(t.Context(), tn, "key"); err != nil {
 			t.Error(err)
@@ -135,7 +135,7 @@ func Test__Lock(t *testing.T) {
 		tx := Transaction{}
 
 		tf := tenantfolder.NewTenantFolder(value.NewTenantID())
-		tn := tf.Tenant()
+		tn := tf.Tenant().String()
 
 		if err := tx.SLock(t.Context(), tn, "key"); err != nil {
 			t.Error(err)
@@ -164,7 +164,7 @@ func Test__Lock(t *testing.T) {
 		tx := Transaction{}
 
 		tf := tenantfolder.NewTenantFolder(value.NewTenantID())
-		tn := tf.Tenant()
+		tn := tf.Tenant().String()
 
 		if err := tx.XLock(t.Context(), tn, "key"); err != nil {
 			t.Error(err)

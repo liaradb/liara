@@ -33,7 +33,7 @@ func TestIndexedCollection_InsertAndGet(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if !tx.IsXLocked(tn, k.String()) {
+		if !tx.IsXLocked(tn.String(), k.String()) {
 			t.Fatal("should be x locked")
 		}
 
@@ -46,7 +46,7 @@ func TestIndexedCollection_InsertAndGet(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if !tx.IsSLocked(tn, k.String()) {
+		if !tx.IsSLocked(tn.String(), k.String()) {
 			t.Fatal("should be x locked")
 		}
 
@@ -122,7 +122,7 @@ func TestIndexedCollection_Replace(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if !tx.IsXLocked(tn, k.String()) {
+		if !tx.IsXLocked(tn.String(), k.String()) {
 			t.Fatal("should be x locked")
 		}
 
@@ -135,7 +135,7 @@ func TestIndexedCollection_Replace(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if !tx.IsXLocked(tn, k.String()) {
+		if !tx.IsXLocked(tn.String(), k.String()) {
 			t.Fatal("should be x locked")
 		}
 
@@ -147,7 +147,7 @@ func TestIndexedCollection_Replace(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if !tx.IsSLocked(tn, k.String()) {
+		if !tx.IsSLocked(tn.String(), k.String()) {
 			t.Fatal("should be x locked")
 		}
 

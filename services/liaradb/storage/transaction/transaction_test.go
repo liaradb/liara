@@ -442,7 +442,7 @@ func TestTransaction__Lock(t *testing.T) {
 
 		tn := tenantfolder.NewTenantFolder(value.DefaultTenantID).Tenant()
 
-		if err := tx.XLock(t.Context(), tn, "xlocked"); err != nil {
+		if err := tx.XLock(t.Context(), tn.String(), "xlocked"); err != nil {
 			t.Fatal(err)
 		}
 	}))
@@ -456,7 +456,7 @@ func TestTransaction__Lock(t *testing.T) {
 
 		tn := tenantfolder.NewTenantFolder(value.DefaultTenantID).Tenant()
 
-		if err := tx.SLock(t.Context(), tn, "xlocked"); err != nil {
+		if err := tx.SLock(t.Context(), tn.String(), "xlocked"); err != nil {
 			t.Fatal(err)
 		}
 	}))

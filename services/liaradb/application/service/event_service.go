@@ -154,7 +154,7 @@ func (es *EventService) append(
 
 	var sub value.SubVersion
 	for _, em := range cmd.Events {
-		if err := tx.XLock(ctx, tf.EventLog(em.PartitionID), em.AggregateID.String()); err != nil {
+		if err := tx.XLock(ctx, tf.EventLog(em.PartitionID).String(), em.AggregateID.String()); err != nil {
 			return err
 		}
 
@@ -335,7 +335,7 @@ func (es *EventService) SetValue(
 	}
 
 	tn := tenantfolder.NewTenantFolder(tid).GlobalTable("value")
-	if err := tx.XLock(ctx, tn, r.ID().String()); err != nil {
+	if err := tx.XLock(ctx, tn.String(), r.ID().String()); err != nil {
 		return err
 	}
 

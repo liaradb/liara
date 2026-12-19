@@ -31,7 +31,7 @@ func (ic *IndexedCollection) Insert(
 	k key.Key,
 	w serializer.SizedSerializer,
 ) (link.RecordID, error) {
-	if err := tx.XLock(ctx, tn, k.String()); err != nil {
+	if err := tx.XLock(ctx, tn.String(), k.String()); err != nil {
 		return link.RecordID{}, err
 	}
 
@@ -54,7 +54,7 @@ func (ic *IndexedCollection) GetByKey(
 	tn tablename.TableName,
 	k key.Key,
 ) (*record.Record, error) {
-	if err := tx.SLock(ctx, tn, k.String()); err != nil {
+	if err := tx.SLock(ctx, tn.String(), k.String()); err != nil {
 		return nil, err
 	}
 
@@ -81,7 +81,7 @@ func (ic *IndexedCollection) List(
 				return
 			}
 
-			if err := tx.SLock(ctx, tn, r.Key.String()); err != nil {
+			if err := tx.SLock(ctx, tn.String(), r.Key.String()); err != nil {
 				yield(nil, err)
 				return
 			}
@@ -101,7 +101,7 @@ func (ic *IndexedCollection) Replace(
 	k key.Key,
 	w serializer.SizedSerializer,
 ) error {
-	if err := tx.XLock(ctx, tn, k.String()); err != nil {
+	if err := tx.XLock(ctx, tn.String(), k.String()); err != nil {
 		return err
 	}
 
