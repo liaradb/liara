@@ -16,6 +16,7 @@ import (
 	"github.com/liaradb/liaradb/util/set"
 )
 
+// TODO: Don't reference structure
 type Replay struct {
 	s     *buffer.Storage
 	log   *log.Log

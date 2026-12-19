@@ -39,6 +39,7 @@ func newTransaction(
 
 func (t *Transaction) ID() record.TransactionID { return t.id }
 
+// TODO: Don't reference tablename
 func (t *Transaction) XLock(
 	ctx context.Context,
 	tn tablename.TableName,

@@ -6,6 +6,7 @@ import (
 	"github.com/liaradb/liaradb/structure/tablename"
 )
 
+// TODO: Don't reference tablename
 type ItemID struct {
 	tn    tablename.TableName
 	value string
