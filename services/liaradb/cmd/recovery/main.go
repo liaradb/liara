@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"path"
 
-	"github.com/liaradb/liaradb/application"
+	"github.com/liaradb/liaradb/server"
 	"github.com/liaradb/liaradb/storage/filecache"
 	"github.com/liaradb/liaradb/storage/recovery/segment"
 	"github.com/liaradb/liaradb/storage/transaction/log"
@@ -25,7 +25,7 @@ func main() {
 }
 
 func run() error {
-	conf, err := application.LoadConfig(".")
+	conf, err := server.LoadConfig(".")
 	if err != nil {
 		return err
 	}

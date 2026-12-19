@@ -1,4 +1,4 @@
-package application
+package server
 
 import (
 	"context"
@@ -8,8 +8,8 @@ import (
 
 	"github.com/cardboardrobots/errormap"
 	pb "github.com/liaradb/eventsource_go/generated"
-	"github.com/liaradb/liaradb/application/listener"
 	"github.com/liaradb/liaradb/controller"
+	"github.com/liaradb/liaradb/server/listener"
 	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/storage/filecache"
 	"github.com/liaradb/liaradb/storage/recovery/segment"

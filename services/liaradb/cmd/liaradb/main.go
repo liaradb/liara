@@ -5,7 +5,7 @@ import (
 	"flag"
 	"log/slog"
 
-	"github.com/liaradb/liaradb/application"
+	"github.com/liaradb/liaradb/server"
 	"github.com/liaradb/liaradb/storage/filecache"
 )
 
@@ -22,11 +22,11 @@ func main() {
 }
 
 func run() error {
-	conf, err := application.LoadConfig(".")
+	conf, err := server.LoadConfig(".")
 	if err != nil {
 		return err
 	}
 
-	a := application.New(conf, filecache.New())
+	a := server.New(conf, filecache.New())
 	return a.Run(context.Background())
 }
