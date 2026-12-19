@@ -10,7 +10,6 @@ import (
 	"github.com/liaradb/liaradb/storage/transaction/locktable"
 	"github.com/liaradb/liaradb/storage/transaction/log"
 	"github.com/liaradb/liaradb/storage/transaction/record"
-	"github.com/liaradb/liaradb/structure/tablename"
 )
 
 type Transaction struct {
@@ -41,18 +40,18 @@ func (t *Transaction) ID() record.TransactionID { return t.id }
 
 func (t *Transaction) XLock(
 	ctx context.Context,
-	tn tablename.TableName,
+	store string,
 	id string,
 ) error {
-	return t.concurrencyMgr.XLock(ctx, newItemID(tn, id))
+	return t.concurrencyMgr.XLock(ctx, newItemID(store, id))
 }
 
 func (t *Transaction) SLock(
 	ctx context.Context,
-	tn tablename.TableName,
+	store string,
 	id string,
 ) error {
-	return t.concurrencyMgr.SLock(ctx, newItemID(tn, id))
+	return t.concurrencyMgr.SLock(ctx, newItemID(store, id))
 }
 
 func (t *Transaction) Run(

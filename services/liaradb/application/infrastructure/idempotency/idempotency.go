@@ -82,7 +82,7 @@ func (i *Idempotency) Test(
 	rqid value.RequestID,
 ) (bool, error) {
 	k := key.NewKey(rqid.Bytes())
-	if err := tx.SLock(ctx, tn, k.String()); err != nil {
+	if err := tx.SLock(ctx, tn.String(), k.String()); err != nil {
 		return false, err
 	}
 

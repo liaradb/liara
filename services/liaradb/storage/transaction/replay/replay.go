@@ -217,6 +217,7 @@ func (re *Replay) recoverRollback() error {
 	return nil
 }
 
+// TODO: Don't reference structure
 func (re *Replay) getPage(r *record.Record, b *buffer.Buffer) *page.Page {
 	if tablename.IsBTree(r.FileRecordID().FileBlockID().FileName().String()) {
 		return heaprecord.NewPage(b.Raw()).Page

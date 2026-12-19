@@ -1,23 +1,19 @@
 package transaction
 
-import (
-	"fmt"
-
-	"github.com/liaradb/liaradb/structure/tablename"
-)
+import "fmt"
 
 type ItemID struct {
-	tn    tablename.TableName
+	store string
 	value string
 }
 
-func newItemID(tn tablename.TableName, value string) ItemID {
+func newItemID(store string, value string) ItemID {
 	return ItemID{
-		tn:    tn,
+		store: store,
 		value: value,
 	}
 }
 
 func (i ItemID) String() string {
-	return fmt.Sprintf("%v|%v", i.tn.String(), i.value)
+	return fmt.Sprintf("%v|%v", i.store, i.value)
 }
