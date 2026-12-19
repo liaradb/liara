@@ -1,15 +1,15 @@
 package server
 
 import (
+	"github.com/liaradb/liaradb/application/infrastructure/eventlog"
+	"github.com/liaradb/liaradb/application/infrastructure/idempotency"
+	"github.com/liaradb/liaradb/application/infrastructure/keyvalue"
+	"github.com/liaradb/liaradb/application/infrastructure/manager"
+	"github.com/liaradb/liaradb/application/infrastructure/outbox"
+	"github.com/liaradb/liaradb/application/infrastructure/tenant"
+	"github.com/liaradb/liaradb/application/service"
 	"github.com/liaradb/liaradb/collection/heap"
 	"github.com/liaradb/liaradb/collection/indexed"
-	"github.com/liaradb/liaradb/domain/infrastructure/eventlog"
-	"github.com/liaradb/liaradb/domain/infrastructure/idempotency"
-	"github.com/liaradb/liaradb/domain/infrastructure/keyvalue"
-	"github.com/liaradb/liaradb/domain/infrastructure/manager"
-	"github.com/liaradb/liaradb/domain/infrastructure/outbox"
-	"github.com/liaradb/liaradb/domain/infrastructure/tenant"
-	"github.com/liaradb/liaradb/domain/service"
 	"github.com/liaradb/liaradb/storage/transaction"
 )
 

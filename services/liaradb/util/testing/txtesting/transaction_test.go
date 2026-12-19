@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/liaradb/liaradb/domain/infrastructure/tenantfolder"
-	"github.com/liaradb/liaradb/domain/value"
+	"github.com/liaradb/liaradb/application/domain/value"
+	"github.com/liaradb/liaradb/application/infrastructure/tenantfolder"
 	"github.com/liaradb/liaradb/storage/buffer/link"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/transaction/record"
