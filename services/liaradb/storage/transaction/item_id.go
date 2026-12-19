@@ -3,7 +3,7 @@ package transaction
 import (
 	"fmt"
 
-	"github.com/liaradb/liaradb/collection/tablename"
+	"github.com/liaradb/liaradb/structure/tablename"
 )
 
 type ItemID struct {

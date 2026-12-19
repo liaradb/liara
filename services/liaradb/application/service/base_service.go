@@ -7,9 +7,9 @@ import (
 	"github.com/liaradb/liaradb/application/domain/value"
 	"github.com/liaradb/liaradb/application/infrastructure/idempotency"
 	"github.com/liaradb/liaradb/application/infrastructure/tenant"
-	"github.com/liaradb/liaradb/collection/indexed"
-	"github.com/liaradb/liaradb/collection/tablename"
 	"github.com/liaradb/liaradb/storage/transaction"
+	"github.com/liaradb/liaradb/structure/indexed"
+	"github.com/liaradb/liaradb/structure/tablename"
 )
 
 type baseService struct {

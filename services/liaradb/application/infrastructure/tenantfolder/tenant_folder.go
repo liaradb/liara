@@ -10,8 +10,8 @@ import (
 	"strings"
 
 	"github.com/liaradb/liaradb/application/domain/value"
-	"github.com/liaradb/liaradb/collection/tablename"
 	"github.com/liaradb/liaradb/storage/filecache"
+	"github.com/liaradb/liaradb/structure/tablename"
 )
 
 var eventLogRegexp = regexp.MustCompile("event_log--([0-9a-f]*).col")

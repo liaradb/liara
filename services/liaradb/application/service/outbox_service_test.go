@@ -13,8 +13,8 @@ import (
 	"github.com/liaradb/liaradb/application/infrastructure/idempotency"
 	"github.com/liaradb/liaradb/application/infrastructure/outbox"
 	"github.com/liaradb/liaradb/application/infrastructure/tenant"
-	"github.com/liaradb/liaradb/collection/heap"
-	"github.com/liaradb/liaradb/collection/indexed"
+	"github.com/liaradb/liaradb/structure/heap"
+	"github.com/liaradb/liaradb/structure/indexed"
 	"github.com/liaradb/liaradb/util/testing/should"
 )
 

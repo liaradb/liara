@@ -4,15 +4,15 @@ import (
 	"context"
 	"iter"
 
-	"github.com/liaradb/liaradb/collection/btree/node"
-	heaprecord "github.com/liaradb/liaradb/collection/heap/record"
-	"github.com/liaradb/liaradb/collection/tablename"
 	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/encoder/page"
 	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/transaction/log"
 	"github.com/liaradb/liaradb/storage/transaction/record"
+	"github.com/liaradb/liaradb/structure/btree/node"
+	heaprecord "github.com/liaradb/liaradb/structure/heap/record"
+	"github.com/liaradb/liaradb/structure/tablename"
 	"github.com/liaradb/liaradb/util/set"
 )
 
