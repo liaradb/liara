@@ -4,9 +4,9 @@ import (
 	"io"
 	"iter"
 
-	"github.com/liaradb/liaradb/encoder/slotlist"
 	"github.com/liaradb/liaradb/encoder/wrap"
 	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/page/slotlist"
 )
 
 const (

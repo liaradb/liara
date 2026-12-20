@@ -4,7 +4,7 @@ import (
 	"io"
 	"iter"
 
-	"github.com/liaradb/liaradb/encoder/page"
+	"github.com/liaradb/liaradb/storage/page"
 )
 
 const (

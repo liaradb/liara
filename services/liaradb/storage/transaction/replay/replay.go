@@ -5,8 +5,8 @@ import (
 	"iter"
 
 	"github.com/liaradb/liaradb/encoder/fixedbuffer"
-	"github.com/liaradb/liaradb/encoder/page"
 	"github.com/liaradb/liaradb/storage/buffer"
+	"github.com/liaradb/liaradb/storage/page"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/transaction/log"
 	"github.com/liaradb/liaradb/storage/transaction/record"

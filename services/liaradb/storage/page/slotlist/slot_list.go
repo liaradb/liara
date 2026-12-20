@@ -4,8 +4,8 @@ import (
 	"iter"
 	"slices"
 
-	"github.com/liaradb/liaradb/encoder/int16list"
 	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/page/int16list"
 )
 
 // TODO: Use slices to shrink body as slotlist grows

@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/liaradb/liaradb/encoder/base"
-	"github.com/liaradb/liaradb/encoder/page"
 	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/page"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/util/testing/txtesting"
 )

@@ -1,6 +1,6 @@
 package record
 
-import "github.com/liaradb/liaradb/encoder/page"
+import "github.com/liaradb/liaradb/storage/page"
 
 const (
 	headerSize = 0

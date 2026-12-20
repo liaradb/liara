@@ -4,7 +4,7 @@ import (
 	"slices"
 
 	"github.com/liaradb/liaradb/encoder/multi"
-	"github.com/liaradb/liaradb/encoder/page"
+	"github.com/liaradb/liaradb/storage/page"
 )
 
 type Span struct {

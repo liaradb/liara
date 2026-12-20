@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/liaradb/liaradb/encoder/base"
-	"github.com/liaradb/liaradb/encoder/page"
+	"github.com/liaradb/liaradb/storage/page"
 )
 
 func TestSpan_Write(t *testing.T) {
