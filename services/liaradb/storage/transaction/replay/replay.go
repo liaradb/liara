@@ -10,16 +10,14 @@ import (
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/transaction/log"
 	"github.com/liaradb/liaradb/storage/transaction/record"
-	"github.com/liaradb/liaradb/structure/btree/node"
-	heaprecord "github.com/liaradb/liaradb/structure/heap/record"
-	"github.com/liaradb/liaradb/structure/tablename"
 	"github.com/liaradb/liaradb/util/set"
 )
 
 type Replay struct {
-	s     *buffer.Storage
-	log   *log.Log
-	txIDs set.Set[record.TransactionID]
+	s       *buffer.Storage
+	log     *log.Log
+	txIDs   set.Set[record.TransactionID]
+	getPage GetPage
 }
 
 func NewReplay(
@@ -32,7 +30,10 @@ func NewReplay(
 	}
 }
 
-func (re *Replay) Recover(ctx context.Context) (bool, logpage.LogSequenceNumber, error) {
+type GetPage func(r *record.Record, b *buffer.Buffer) *page.Page
+
+func (re *Replay) Recover(ctx context.Context, getPage GetPage) (bool, logpage.LogSequenceNumber, error) {
+	re.getPage = getPage
 	it, lsn, err := re.log.IterateFromCheckpoint()
 	if err != nil {
 		return false, lsn, err
@@ -215,15 +216,6 @@ func (re *Replay) recordClear(ctx context.Context, r *record.Record) error {
 
 func (re *Replay) recoverRollback() error {
 	return nil
-}
-
-// TODO: Don't reference structure
-func (re *Replay) getPage(r *record.Record, b *buffer.Buffer) *page.Page {
-	if tablename.IsBTree(r.FileRecordID().FileBlockID().FileName().String()) {
-		return heaprecord.NewPage(b.Raw()).Page
-	}
-
-	return page.NewFromSlice(b.Raw(), node.HeaderSize, 0)
 }
 
 func (re *Replay) skipLSN(r *record.Record, p *page.Page) bool {

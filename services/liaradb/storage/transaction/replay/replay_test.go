@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/liaradb/liaradb/encoder/page"
+	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/storage/buffer/link"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/transaction/log"
@@ -63,7 +65,9 @@ func TestReplay(t *testing.T) {
 
 			wg.Wait()
 
-			if recovered, lsn, err := r.Recover(t.Context()); err != nil {
+			if recovered, lsn, err := r.Recover(t.Context(), func(r *record.Record, b *buffer.Buffer) *page.Page {
+				return page.NewFromSlice(b.Raw(), 4, 4)
+			}); err != nil {
 				t.Fatal(err)
 			} else if !recovered {
 				t.Error("should have recovered")
@@ -130,7 +134,9 @@ func TestReplay(t *testing.T) {
 
 			wg.Wait()
 
-			if recovered, lsn, err := r.Recover(t.Context()); err != nil {
+			if recovered, lsn, err := r.Recover(t.Context(), func(r *record.Record, b *buffer.Buffer) *page.Page {
+				return page.NewFromSlice(b.Raw(), 4, 4)
+			}); err != nil {
 				t.Fatal(err)
 			} else if recovered {
 				t.Error("should not have recovered")

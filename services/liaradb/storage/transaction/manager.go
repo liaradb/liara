@@ -57,7 +57,7 @@ func (m *Manager) Run(ctx context.Context, onClose func(error)) {
 	slog.Info("transaction manager running")
 }
 
-func (m *Manager) Recover(ctx context.Context, onClose func(error)) error {
+func (m *Manager) Recover(ctx context.Context, getPage replay.GetPage, onClose func(error)) error {
 	if err := m.storage.Run(ctx); err != nil {
 		return err
 	}
@@ -71,7 +71,7 @@ func (m *Manager) Recover(ctx context.Context, onClose func(error)) error {
 	slog.Info("recovering...")
 
 	r := replay.NewReplay(m.storage, m.log)
-	recovered, lsn, err := r.Recover(ctx)
+	recovered, lsn, err := r.Recover(ctx, getPage)
 	if err != nil {
 		return err
 	}
