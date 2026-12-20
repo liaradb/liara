@@ -12,7 +12,7 @@ type Generator struct {
 	versions map[value.TenantID]*tableVersion
 }
 
-func (g *Generator) Init(tid value.TenantID, v value.GlobalVersion) {
+func (g *Generator) Init(tid value.TenantID, v GlobalVersion) {
 	tv := g.getTableVersion(tid)
 	tv.setValue(v)
 }
@@ -33,7 +33,7 @@ func (g *Generator) getTableVersion(tid value.TenantID) *tableVersion {
 	return tv
 }
 
-func (g *Generator) Next(tid value.TenantID, txid record.TransactionID) value.GlobalVersion {
+func (g *Generator) Next(tid value.TenantID, txid record.TransactionID) GlobalVersion {
 	tv := g.getTableVersion(tid)
 	return tv.increment(txid)
 }
@@ -43,7 +43,7 @@ func (g *Generator) Complete(tid value.TenantID, txid record.TransactionID) {
 	tv.complete(txid)
 }
 
-func (g *Generator) LowWater(tid value.TenantID) value.GlobalVersion {
+func (g *Generator) LowWater(tid value.TenantID) GlobalVersion {
 	tv := g.getTableVersion(tid)
 	return tv.lowWater()
 }

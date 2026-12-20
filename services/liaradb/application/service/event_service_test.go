@@ -10,6 +10,7 @@ import (
 
 	"github.com/liaradb/liaradb/application/domain/command"
 	"github.com/liaradb/liaradb/application/domain/entity"
+	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/query"
 	"github.com/liaradb/liaradb/application/domain/value"
 	"github.com/liaradb/liaradb/application/infrastructure/eventlog"
@@ -175,7 +176,7 @@ func TestEventService_InitGlobalVersions(t *testing.T) {
 					t.Fatal(err)
 				}
 
-				if gv, want := e.GlobalVersion(), value.NewGlobalVersion(uint64(c)); gv != want {
+				if gv, want := e.GlobalVersion(), globalversion.New(uint64(c)); gv != want {
 					t.Errorf("incorrect global version: %v, expected: %v", gv, want)
 				}
 
@@ -838,7 +839,7 @@ func TestEventService_GetAfterGlobalVersion(t *testing.T) {
 		c := 0
 		for _, err := range es.GetAfterGlobalVersion(t.Context(),
 			value.NewTenantID(),
-			value.NewGlobalVersion(0),
+			globalversion.New(0),
 			value.NewSubVersion(0),
 			value.NewPartitionID(0),
 			0,
@@ -876,7 +877,7 @@ func TestEventService_GetAfterGlobalVersion(t *testing.T) {
 		c := 0
 		for e, err := range es.GetAfterGlobalVersion(t.Context(),
 			tid,
-			value.NewGlobalVersion(0),
+			globalversion.New(0),
 			value.NewSubVersion(0),
 			value.NewPartitionID(0),
 			100) {
@@ -924,7 +925,7 @@ func TestEventService_GetAfterGlobalVersion(t *testing.T) {
 		c := 0
 		for e, err := range es.GetAfterGlobalVersion(t.Context(),
 			tid,
-			value.NewGlobalVersion(2),
+			globalversion.New(2),
 			value.NewSubVersion(0),
 			value.NewPartitionID(0),
 			100) {
@@ -975,7 +976,7 @@ func TestEventService_GetAfterGlobalVersion(t *testing.T) {
 		c := 0
 		for _, err := range es.GetAfterGlobalVersion(ctx,
 			tid,
-			value.NewGlobalVersion(0),
+			globalversion.New(0),
 			value.NewSubVersion(0),
 			value.NewPartitionID(0),
 			100) {
@@ -1117,7 +1118,7 @@ func TestEventService_GetByOutbox(t *testing.T) {
 		}
 
 		if err := os.UpdateOutboxPosition(t.Context(), tid, oid,
-			value.NewGlobalVersion(2),
+			globalversion.New(2),
 			value.NewSubVersion(0),
 		); err != nil {
 			t.Fatal(err)

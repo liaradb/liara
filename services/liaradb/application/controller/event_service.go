@@ -6,6 +6,7 @@ import (
 
 	"github.com/liaradb/liaradb/application/domain/command"
 	"github.com/liaradb/liaradb/application/domain/entity"
+	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/query"
 	"github.com/liaradb/liaradb/application/domain/value"
 )
@@ -26,7 +27,7 @@ type EventService interface {
 	GetAfterGlobalVersion(
 		ctx context.Context,
 		tid value.TenantID,
-		version value.GlobalVersion,
+		version globalversion.GlobalVersion,
 		sub value.SubVersion,
 		pid value.PartitionID,
 		limit value.Limit,

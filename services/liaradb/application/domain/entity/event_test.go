@@ -9,6 +9,7 @@ import (
 	"uuid"
 
 	"github.com/liaradb/liaradb/application/domain/command"
+	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/value"
 )
 
@@ -40,7 +41,7 @@ func TestEvent(t *testing.T) {
 		Data:          data,
 	},
 		metadata,
-		value.NewGlobalVersion(1),
+		globalversion.New(1),
 		value.NewSubVersion(2))
 	if err != nil {
 		t.Fatal(err)
@@ -96,7 +97,7 @@ func TestEvent_ID(t *testing.T) {
 		_, err := NewEvent(command.EventOptions{
 			ID: "random string"},
 			Metadata{},
-			value.NewGlobalVersion(1),
+			globalversion.New(1),
 			value.NewSubVersion(2))
 		if err == nil {
 			t.Fatal("should return error")
@@ -106,7 +107,7 @@ func TestEvent_ID(t *testing.T) {
 	t.Run("should create event id if empty", func(t *testing.T) {
 		e, err := NewEvent(command.EventOptions{},
 			Metadata{},
-			value.NewGlobalVersion(1),
+			globalversion.New(1),
 			value.NewSubVersion(2))
 		if err != nil {
 			t.Fatal(err)
@@ -125,7 +126,7 @@ func TestEvent_ID(t *testing.T) {
 		e, err := NewEvent(command.EventOptions{
 			ID: eventID},
 			Metadata{},
-			value.NewGlobalVersion(1),
+			globalversion.New(1),
 			value.NewSubVersion(2))
 		if err != nil {
 			t.Fatal(err)
@@ -145,7 +146,7 @@ func TestEvent_ReadWrite(t *testing.T) {
 	e, err := NewEvent(command.EventOptions{
 		Data: []byte{}},
 		Metadata{},
-		value.NewGlobalVersion(1),
+		globalversion.New(1),
 		value.NewSubVersion(2))
 	if err != nil {
 		t.Fatal(err)

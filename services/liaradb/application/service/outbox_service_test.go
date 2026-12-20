@@ -9,6 +9,7 @@ import (
 
 	"github.com/liaradb/liaradb/application/domain/command"
 	"github.com/liaradb/liaradb/application/domain/entity"
+	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/value"
 	"github.com/liaradb/liaradb/application/infrastructure/idempotency"
 	"github.com/liaradb/liaradb/application/infrastructure/outbox"
@@ -55,7 +56,7 @@ func TestOutboxService_Create(t *testing.T) {
 		if i := o.PartitionID(); i != pid {
 			t.Errorf("incorrect partition id: %v, expected: %v", i, pid)
 		}
-		if v, want := o.GlobalVersion(), value.NewGlobalVersion(0); v != want {
+		if v, want := o.GlobalVersion(), globalversion.New(0); v != want {
 			t.Errorf("incorrect global version: %v, expected: %v", v, want)
 		}
 		if v, want := o.SubVersion(), value.NewSubVersion(0); v != want {
@@ -147,7 +148,7 @@ func TestOutboxService_Update(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		gv := value.NewGlobalVersion(10)
+		gv := globalversion.New(10)
 		sv := value.NewSubVersion(200)
 		if err := os.UpdateOutboxPosition(t.Context(), tid, oid, gv, sv); err != nil {
 			t.Fatal(err)
@@ -189,7 +190,7 @@ func TestOutboxService_Update(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		gv := value.NewGlobalVersion(10)
+		gv := globalversion.New(10)
 		sv := value.NewSubVersion(200)
 		if err := os.UpdateOutboxPosition(t.Context(), tid, value.NewOutboxID(), gv, sv); err == nil {
 			t.Fatal("should return error")
@@ -222,7 +223,7 @@ func TestOutboxService_Update(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		cancel()
 
-		gv := value.NewGlobalVersion(10)
+		gv := globalversion.New(10)
 		sv := value.NewSubVersion(200)
 		if err := os.UpdateOutboxPosition(ctx, tid, oid, gv, sv); err == nil {
 			t.Fatal("should return error")

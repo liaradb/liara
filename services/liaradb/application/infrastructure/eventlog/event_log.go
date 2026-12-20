@@ -6,6 +6,7 @@ import (
 	"iter"
 
 	"github.com/liaradb/liaradb/application/domain/entity"
+	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/value"
 	"github.com/liaradb/liaradb/encoder/scan"
 	"github.com/liaradb/liaradb/structure/btree"
@@ -117,9 +118,9 @@ func (l *EventLog) EventsAfterGlobalVersion(
 	ctx context.Context,
 	tx indexed.Transaction,
 	tn tablename.TableName,
-	version value.GlobalVersion,
+	version globalversion.GlobalVersion,
 	sub value.SubVersion,
-	lw value.GlobalVersion,
+	lw globalversion.GlobalVersion,
 	limit value.Limit,
 ) iter.Seq2[*entity.Event, error] {
 	return func(yield func(*entity.Event, error) bool) {
@@ -168,17 +169,17 @@ func (l *EventLog) GetMaxGlobalVersion(
 	ctx context.Context,
 	tx indexed.Transaction,
 	tn tablename.TableName,
-) (value.GlobalVersion, error) {
+) (globalversion.GlobalVersion, error) {
 	c := btree.NewCursor(tx)
 	k, err := c.Maximum(ctx, tn.Index(2))
 	if err != nil {
 		if errors.Is(err, btree.ErrNotFound) {
-			return value.NewGlobalVersion(0), nil
+			return globalversion.GlobalVersion{}, nil
 		}
 
-		return value.GlobalVersion{}, err
+		return globalversion.GlobalVersion{}, err
 	}
 
 	v, _ := scan.Uint64(k.A.Value())
-	return value.NewGlobalVersion(v), nil
+	return globalversion.New(v), nil
 }

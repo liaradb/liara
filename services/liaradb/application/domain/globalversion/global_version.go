@@ -1,4 +1,4 @@
-package value
+package globalversion
 
 import (
 	"encoding/binary"
@@ -8,16 +8,18 @@ import (
 
 const GlobalVersionSize = base.Uint64Size
 
+type baseUint64 = base.Uint64
+
 type GlobalVersion struct {
 	baseUint64
 }
 
-func NewGlobalVersion(value uint64) GlobalVersion {
+func New(value uint64) GlobalVersion {
 	return GlobalVersion{baseUint64(value)}
 }
 
 func (gv GlobalVersion) Increment() GlobalVersion {
-	return NewGlobalVersion(gv.Value() + 1)
+	return New(gv.Value() + 1)
 }
 
 func (gv GlobalVersion) Bytes() []byte {

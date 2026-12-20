@@ -6,6 +6,7 @@ import (
 
 	"github.com/cardboardrobots/baseerror"
 	"github.com/liaradb/liaradb/application/domain/entity"
+	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/value"
 )
 
@@ -13,7 +14,7 @@ type testOutboxService struct {
 	outboxes map[value.OutboxID]*entity.Outbox
 	events   []*entity.Event
 	requests map[value.RequestID]*entity.RequestLog
-	version  value.GlobalVersion
+	version  globalversion.GlobalVersion
 }
 
 var _ OutboxService = (*testOutboxService)(nil)
@@ -63,7 +64,7 @@ func (es *testOutboxService) UpdateOutboxPosition(
 	ctx context.Context,
 	tid value.TenantID,
 	outboxID value.OutboxID,
-	gv value.GlobalVersion,
+	gv globalversion.GlobalVersion,
 	sv value.SubVersion,
 ) error {
 	o, ok := es.outboxes[outboxID]

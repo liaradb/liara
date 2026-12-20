@@ -5,6 +5,7 @@ import (
 
 	pb "github.com/liaradb/eventsource_go/generated"
 	"github.com/liaradb/liaradb/application/domain/command"
+	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/query"
 	"github.com/liaradb/liaradb/application/domain/value"
 )
@@ -137,7 +138,7 @@ func (esc *EventSourceController) GetAfterGlobalVersion(
 
 	for row, err := range esc.eventService.GetAfterGlobalVersion(stream.Context(),
 		tid,
-		value.NewGlobalVersion(request.GlobalVersion),
+		globalversion.New(request.GlobalVersion),
 		value.NewSubVersion(request.SubVersion),
 		value.NewPartitionID(request.PartitionId),
 		value.Limit(request.Limit)) {
@@ -243,7 +244,7 @@ func (esc *EventSourceController) UpdateOutboxPosition(
 	if err := esc.outboxService.UpdateOutboxPosition(ctx,
 		tid,
 		oid,
-		value.NewGlobalVersion(request.GlobalVersion),
+		globalversion.New(request.GlobalVersion),
 		value.NewSubVersion(request.SubVersion)); err != nil {
 		return nil, err
 	}

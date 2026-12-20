@@ -3,6 +3,7 @@ package entity
 import (
 	"testing"
 
+	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/value"
 )
 
@@ -47,7 +48,7 @@ func TestOutbox_UpdateGlobalVersion(t *testing.T) {
 		t.Errorf("incorrect global version: %v, expected: %v", v, 0)
 	}
 
-	gv := value.NewGlobalVersion(12345)
+	gv := globalversion.New(12345)
 	sv := value.NewSubVersion(67890)
 
 	o.UpdatePosition(gv, sv)
@@ -69,7 +70,7 @@ func TestOutbox_ReadWrite(t *testing.T) {
 	o := RestoreOutbox(
 		value.NewOutboxID(),
 		value.NewPartitionID(2),
-		value.NewGlobalVersion(12345),
+		globalversion.New(12345),
 		value.NewSubVersion(67890))
 
 	if err := o.Write(w); err != nil {

@@ -84,7 +84,7 @@ func (es *EventService) initGlobalVersions(
 	for tid, pids := range tIDs {
 		tf := tenantfolder.NewTenantFolder(tid)
 
-		var gv value.GlobalVersion
+		var gv globalversion.GlobalVersion
 		for _, pid := range pids {
 			gv1, err := es.eventLog.GetMaxGlobalVersion(ctx, tx, tf.EventLog(pid))
 			if err != nil {
@@ -258,7 +258,7 @@ func (es *EventService) GetByAggregateIDAndName(
 func (es *EventService) GetAfterGlobalVersion(
 	ctx context.Context,
 	tid value.TenantID,
-	version value.GlobalVersion,
+	version globalversion.GlobalVersion,
 	sub value.SubVersion,
 	pid value.PartitionID,
 	limit value.Limit,

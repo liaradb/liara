@@ -9,6 +9,7 @@ import (
 	"github.com/cardboardrobots/baseerror"
 	"github.com/liaradb/liaradb/application/domain/command"
 	"github.com/liaradb/liaradb/application/domain/entity"
+	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/query"
 	"github.com/liaradb/liaradb/application/domain/value"
 )
@@ -17,7 +18,7 @@ type testEventService struct {
 	outboxes map[value.OutboxID]*entity.Outbox
 	events   []*entity.Event
 	requests map[value.RequestID]*entity.RequestLog
-	version  value.GlobalVersion
+	version  globalversion.GlobalVersion
 }
 
 var _ EventService = (*testEventService)(nil)
@@ -32,7 +33,7 @@ func (es *testEventService) Append(
 		}
 	}
 
-	es.version = value.NewGlobalVersion(es.version.Value() + 1)
+	es.version = globalversion.New(es.version.Value() + 1)
 	var sub value.SubVersion
 	for _, event := range cmd.Events {
 		e, err := entity.NewEvent(event, entity.NewMetadata(cmd), es.version, sub)
@@ -78,7 +79,7 @@ func (es *testEventService) Get(
 func (es *testEventService) GetAfterGlobalVersion(
 	ctx context.Context,
 	tid value.TenantID,
-	version value.GlobalVersion,
+	version globalversion.GlobalVersion,
 	sub value.SubVersion,
 	pid value.PartitionID,
 	limit value.Limit,

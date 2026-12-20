@@ -8,6 +8,7 @@ import (
 	"testing/synctest"
 
 	"github.com/liaradb/liaradb/application/domain/entity"
+	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/value"
 	"github.com/liaradb/liaradb/application/infrastructure/tenantfolder"
 	"github.com/liaradb/liaradb/storage/buffer"
@@ -109,9 +110,9 @@ func recover(
 	defer tx.Release()
 
 	for e, err := range el.EventsAfterGlobalVersion(ctx, tx, tn,
-		value.NewGlobalVersion(0),
+		globalversion.New(0),
 		value.NewSubVersion(0),
-		value.NewGlobalVersion(10),
+		globalversion.New(10),
 		0) {
 		if err != nil {
 			t.Fatal(err)

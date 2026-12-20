@@ -4,25 +4,31 @@ import (
 	"io"
 
 	"github.com/liaradb/liaradb/application/domain/command"
+	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/value"
 	"github.com/liaradb/liaradb/encoder/serializer"
 )
 
 type Event struct {
-	globalVersion value.GlobalVersion // The global version of the Event
-	subVersion    value.SubVersion    // The sub version of the Event
-	id            value.EventID       // The ID of the Event, used for de-duplication
-	aggregateName value.AggregateName // The Name of the Aggregate
-	aggregateID   value.AggregateID   // The ID of the Aggregate to which this Event applies
-	version       value.Version       // The Version of the Aggregate
-	partitionID   value.PartitionID   // The ID to partition Events
-	name          value.EventName     // The Name of the Event
-	schema        value.Schema        // The Schema for the internal data
-	metadata      Metadata            // The Metadata of the Event
-	data          value.Data          // The internal data of the Event
+	globalVersion globalversion.GlobalVersion // The global version of the Event
+	subVersion    value.SubVersion            // The sub version of the Event
+	id            value.EventID               // The ID of the Event, used for de-duplication
+	aggregateName value.AggregateName         // The Name of the Aggregate
+	aggregateID   value.AggregateID           // The ID of the Aggregate to which this Event applies
+	version       value.Version               // The Version of the Aggregate
+	partitionID   value.PartitionID           // The ID to partition Events
+	name          value.EventName             // The Name of the Event
+	schema        value.Schema                // The Schema for the internal data
+	metadata      Metadata                    // The Metadata of the Event
+	data          value.Data                  // The internal data of the Event
 }
 
-func NewEvent(eo command.EventOptions, meta Metadata, gv value.GlobalVersion, sv value.SubVersion) (*Event, error) {
+func NewEvent(
+	eo command.EventOptions,
+	meta Metadata,
+	gv globalversion.GlobalVersion,
+	sv value.SubVersion,
+) (*Event, error) {
 	var id value.EventID
 	if eo.ID == "" {
 		id = value.NewEventID()
@@ -49,17 +55,17 @@ func NewEvent(eo command.EventOptions, meta Metadata, gv value.GlobalVersion, sv
 	}, nil
 }
 
-func (e *Event) GlobalVersion() value.GlobalVersion { return e.globalVersion }
-func (e *Event) SubVersion() value.SubVersion       { return e.subVersion }
-func (e *Event) ID() value.EventID                  { return e.id }
-func (e *Event) AggregateName() value.AggregateName { return e.aggregateName }
-func (e *Event) AggregateID() value.AggregateID     { return e.aggregateID }
-func (e *Event) Version() value.Version             { return e.version }
-func (e *Event) PartitionID() value.PartitionID     { return e.partitionID }
-func (e *Event) Name() value.EventName              { return e.name }
-func (e *Event) Schema() value.Schema               { return e.schema }
-func (e *Event) Metadata() Metadata                 { return e.metadata }
-func (e *Event) Data() value.Data                   { return e.data }
+func (e *Event) GlobalVersion() globalversion.GlobalVersion { return e.globalVersion }
+func (e *Event) SubVersion() value.SubVersion               { return e.subVersion }
+func (e *Event) ID() value.EventID                          { return e.id }
+func (e *Event) AggregateName() value.AggregateName         { return e.aggregateName }
+func (e *Event) AggregateID() value.AggregateID             { return e.aggregateID }
+func (e *Event) Version() value.Version                     { return e.version }
+func (e *Event) PartitionID() value.PartitionID             { return e.partitionID }
+func (e *Event) Name() value.EventName                      { return e.name }
+func (e *Event) Schema() value.Schema                       { return e.schema }
+func (e *Event) Metadata() Metadata                         { return e.metadata }
+func (e *Event) Data() value.Data                           { return e.data }
 
 func (e *Event) Size() int {
 	return serializer.Size(

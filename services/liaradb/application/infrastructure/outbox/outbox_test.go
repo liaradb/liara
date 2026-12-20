@@ -10,6 +10,7 @@ import (
 	"uuid"
 
 	"github.com/liaradb/liaradb/application/domain/entity"
+	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/value"
 	"github.com/liaradb/liaradb/structure/btree/key"
 	"github.com/liaradb/liaradb/structure/heap"
@@ -92,7 +93,7 @@ func TestOutbox_Replace(t *testing.T) {
 		id := value.NewOutboxID()
 		o0 := entity.NewOutbox(id, pid)
 
-		o0.UpdatePosition(value.NewGlobalVersion(1), value.NewSubVersion(2))
+		o0.UpdatePosition(globalversion.New(1), value.NewSubVersion(2))
 
 		tx := txtesting.New(s.Storage)
 		defer tx.Release()
@@ -110,7 +111,7 @@ func TestOutbox_Replace(t *testing.T) {
 			t.Errorf("incorrect result: %v, expected: %v", *o1, *o0)
 		}
 
-		o1.UpdatePosition(value.NewGlobalVersion(10), value.NewSubVersion(20))
+		o1.UpdatePosition(globalversion.New(10), value.NewSubVersion(20))
 
 		if err := ob.Replace(ctx, tx, tid, id, o1); err != nil {
 			t.Fatal(err)

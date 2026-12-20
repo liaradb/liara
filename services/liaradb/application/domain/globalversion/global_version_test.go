@@ -1,6 +1,8 @@
-package value
+package globalversion
 
 import (
+	"bufio"
+	"bytes"
 	"io"
 	"slices"
 	"testing"
@@ -11,7 +13,7 @@ func TestGlobalVersion(t *testing.T) {
 
 	r, w := newReaderWriter()
 
-	var gv GlobalVersion = NewGlobalVersion(1)
+	var gv GlobalVersion = New(1)
 	if err := gv.Write(w); err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +37,7 @@ func TestGlobalVersion(t *testing.T) {
 func TestGlobalVersion_Increment(t *testing.T) {
 	t.Parallel()
 
-	gv0 := NewGlobalVersion(1)
+	gv0 := New(1)
 	gv1 := gv0.Increment()
 	gv2 := gv1.Increment()
 
@@ -53,7 +55,7 @@ func TestGlobalVersion_Increment(t *testing.T) {
 func TestGlobalVersion_Bytes(t *testing.T) {
 	t.Parallel()
 
-	gv0 := NewGlobalVersion(1)
+	gv0 := New(1)
 	gv1 := gv0.Increment()
 
 	want0 := [8]byte{0, 0, 0, 0, 0, 0, 0, 1}
@@ -66,4 +68,9 @@ func TestGlobalVersion_Bytes(t *testing.T) {
 	if b := gv1.Bytes(); !slices.Equal(b, want1[:]) {
 		t.Errorf("incorrect bytes: %v, expected: %v", b, want1[:])
 	}
+}
+
+func newReaderWriter() (*bufio.Reader, *bytes.Buffer) {
+	buffer := bytes.NewBuffer(nil)
+	return bufio.NewReader(buffer), buffer
 }

@@ -15,27 +15,27 @@ func TestGenerator(t *testing.T) {
 		tid := value.NewTenantID()
 		txid := record.NewTransactionID(3)
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(0); v != want {
+		if v, want := g.LowWater(tid), New(0); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
-		g.Init(tid, value.NewGlobalVersion(1))
+		g.Init(tid, New(1))
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(1); v != want {
+		if v, want := g.LowWater(tid), New(1); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
-		if v, want := g.Next(tid, txid), value.NewGlobalVersion(2); v != want {
+		if v, want := g.Next(tid, txid), New(2); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(1); v != want {
+		if v, want := g.LowWater(tid), New(1); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
 		g.Complete(tid, txid)
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(2); v != want {
+		if v, want := g.LowWater(tid), New(2); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 	})
@@ -45,35 +45,35 @@ func TestGenerator(t *testing.T) {
 		tid := value.NewTenantID()
 		txid0 := record.NewTransactionID(3)
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(0); v != want {
+		if v, want := g.LowWater(tid), New(0); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
-		g.Init(tid, value.NewGlobalVersion(1))
+		g.Init(tid, New(1))
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(1); v != want {
+		if v, want := g.LowWater(tid), New(1); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
-		if v, want := g.Next(tid, txid0), value.NewGlobalVersion(2); v != want {
+		if v, want := g.Next(tid, txid0), New(2); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(1); v != want {
+		if v, want := g.LowWater(tid), New(1); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
-		if v, want := g.Next(tid, txid0), value.NewGlobalVersion(3); v != want {
+		if v, want := g.Next(tid, txid0), New(3); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(1); v != want {
+		if v, want := g.LowWater(tid), New(1); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
 		g.Complete(tid, txid0)
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(3); v != want {
+		if v, want := g.LowWater(tid), New(3); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 	})
@@ -84,46 +84,46 @@ func TestGenerator(t *testing.T) {
 		txid0 := record.NewTransactionID(3)
 		txid1 := record.NewTransactionID(4)
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(0); v != want {
+		if v, want := g.LowWater(tid), New(0); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
-		g.Init(tid, value.NewGlobalVersion(1))
+		g.Init(tid, New(1))
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(1); v != want {
+		if v, want := g.LowWater(tid), New(1); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
 		// Transaction 0
-		if v, want := g.Next(tid, txid0), value.NewGlobalVersion(2); v != want {
+		if v, want := g.Next(tid, txid0), New(2); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(1); v != want {
+		if v, want := g.LowWater(tid), New(1); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
 		// Transaction 1
-		if v, want := g.Next(tid, txid1), value.NewGlobalVersion(3); v != want {
+		if v, want := g.Next(tid, txid1), New(3); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(1); v != want {
+		if v, want := g.LowWater(tid), New(1); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
 		// Transaction 0
-		if v, want := g.Next(tid, txid0), value.NewGlobalVersion(4); v != want {
+		if v, want := g.Next(tid, txid0), New(4); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(1); v != want {
+		if v, want := g.LowWater(tid), New(1); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 
 		g.Complete(tid, txid0)
 
-		if v, want := g.LowWater(tid), value.NewGlobalVersion(2); v != want {
+		if v, want := g.LowWater(tid), New(2); v != want {
 			t.Errorf("incorrect version: %v, expected: %v", v, want)
 		}
 	})

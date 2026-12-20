@@ -9,6 +9,7 @@ import (
 
 	"github.com/liaradb/liaradb/application/domain/command"
 	"github.com/liaradb/liaradb/application/domain/entity"
+	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/value"
 	"github.com/liaradb/liaradb/application/infrastructure/tenantfolder"
 	"github.com/liaradb/liaradb/structure/heap"
@@ -47,9 +48,9 @@ func testEventLog_Append(t *testing.T, s storagetesting.Storage) {
 	result := make([]*entity.Event, 0)
 
 	for e, err := range el.EventsAfterGlobalVersion(ctx, tx, tn,
-		value.NewGlobalVersion(0),
+		globalversion.New(0),
 		value.NewSubVersion(0),
-		value.NewGlobalVersion(10),
+		globalversion.New(10),
 		0) {
 		if err != nil {
 			t.Fatal(err)
@@ -95,9 +96,9 @@ func testEventLog_EventsAfterGlobalVersion(t *testing.T, s storagetesting.Storag
 	partialResults := make([]*entity.Event, 0)
 
 	for n, err := range el.EventsAfterGlobalVersion(ctx, tx, tn,
-		value.NewGlobalVersion(3),
+		globalversion.New(3),
 		value.NewSubVersion(0),
-		value.NewGlobalVersion(10),
+		globalversion.New(10),
 		0) {
 		if err != nil {
 			t.Fatal(err)
@@ -206,7 +207,7 @@ func createEvent(gv uint64, v int64) *entity.Event {
 		ID:      value.NewEventID().String(),
 		Version: value.NewVersion(v),
 		Data:    []byte{}}, entity.Metadata{},
-		value.NewGlobalVersion(gv),
+		globalversion.New(gv),
 		value.NewSubVersion(0))
 	return e
 }
@@ -217,7 +218,7 @@ func createEventAggregate(gv uint64, v int64, id value.AggregateID) *entity.Even
 		AggregateID: id,
 		Version:     value.NewVersion(v),
 		Data:        []byte{}}, entity.Metadata{},
-		value.NewGlobalVersion(gv),
+		globalversion.New(gv),
 		value.NewSubVersion(0))
 	return e
 }

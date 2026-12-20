@@ -1,8 +1,6 @@
 package value
 
-import (
-	"github.com/liaradb/liaradb/encoder/base"
-)
+import "github.com/liaradb/liaradb/encoder/base"
 
 type (
 	baseID     = base.ID

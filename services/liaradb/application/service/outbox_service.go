@@ -5,6 +5,7 @@ import (
 	"iter"
 
 	"github.com/liaradb/liaradb/application/domain/entity"
+	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/value"
 	"github.com/liaradb/liaradb/application/infrastructure/idempotency"
 	"github.com/liaradb/liaradb/application/infrastructure/outbox"
@@ -72,7 +73,7 @@ func (os *OutboxService) UpdateOutboxPosition(
 	ctx context.Context,
 	tid value.TenantID,
 	oid value.OutboxID,
-	v value.GlobalVersion,
+	v globalversion.GlobalVersion,
 	sv value.SubVersion,
 ) error {
 	tx, err := os.initTransaction(ctx, tid)
