@@ -9,6 +9,7 @@ import (
 	"github.com/cardboardrobots/errormap"
 	pb "github.com/liaradb/eventsource_go/generated"
 	"github.com/liaradb/liaradb/application/controller"
+	"github.com/liaradb/liaradb/application/infrastructure/tablename"
 	"github.com/liaradb/liaradb/server/listener"
 	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/storage/filecache"
@@ -19,7 +20,6 @@ import (
 	"github.com/liaradb/liaradb/storage/transaction/record"
 	"github.com/liaradb/liaradb/structure/btree/node"
 	heaprecord "github.com/liaradb/liaradb/structure/heap/record"
-	"github.com/liaradb/liaradb/structure/tablename"
 	"google.golang.org/grpc"
 )
 

@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"path"
 
+	"github.com/liaradb/liaradb/application/infrastructure/tablename"
 	"github.com/liaradb/liaradb/encoder/base"
 	"github.com/liaradb/liaradb/storage/buffer/link"
-	"github.com/liaradb/liaradb/structure/tablename"
 )
 
 type GlobalTableName struct {

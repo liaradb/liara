@@ -3,6 +3,7 @@ package server
 import (
 	"github.com/liaradb/liaradb/application/infrastructure/eventlog"
 	"github.com/liaradb/liaradb/application/infrastructure/idempotency"
+	"github.com/liaradb/liaradb/application/infrastructure/indexed"
 	"github.com/liaradb/liaradb/application/infrastructure/keyvalue"
 	"github.com/liaradb/liaradb/application/infrastructure/manager"
 	"github.com/liaradb/liaradb/application/infrastructure/outbox"
@@ -10,7 +11,6 @@ import (
 	"github.com/liaradb/liaradb/application/service"
 	"github.com/liaradb/liaradb/storage/transaction"
 	"github.com/liaradb/liaradb/structure/heap"
-	"github.com/liaradb/liaradb/structure/indexed"
 )
 
 type services struct {

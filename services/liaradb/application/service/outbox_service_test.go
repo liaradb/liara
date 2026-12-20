@@ -12,10 +12,10 @@ import (
 	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/value"
 	"github.com/liaradb/liaradb/application/infrastructure/idempotency"
+	"github.com/liaradb/liaradb/application/infrastructure/indexed"
 	"github.com/liaradb/liaradb/application/infrastructure/outbox"
 	"github.com/liaradb/liaradb/application/infrastructure/tenant"
 	"github.com/liaradb/liaradb/structure/heap"
-	"github.com/liaradb/liaradb/structure/indexed"
 	"github.com/liaradb/liaradb/util/testing/should"
 )
 

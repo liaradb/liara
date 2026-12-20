@@ -4,10 +4,10 @@ import (
 	"context"
 	"iter"
 
+	"github.com/liaradb/liaradb/application/infrastructure/indexed"
+	"github.com/liaradb/liaradb/application/infrastructure/tablename"
 	"github.com/liaradb/liaradb/encoder/serializer"
 	"github.com/liaradb/liaradb/structure/btree/key"
-	"github.com/liaradb/liaradb/structure/indexed"
-	"github.com/liaradb/liaradb/structure/tablename"
 )
 
 type KeyValue struct {

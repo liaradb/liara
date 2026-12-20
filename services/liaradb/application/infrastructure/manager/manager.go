@@ -3,14 +3,14 @@ package manager
 import (
 	"context"
 
+	"github.com/liaradb/liaradb/application/infrastructure/indexed"
 	"github.com/liaradb/liaradb/application/infrastructure/keyvalue"
+	"github.com/liaradb/liaradb/application/infrastructure/tablename"
 	"github.com/liaradb/liaradb/application/infrastructure/tenantfolder"
 	"github.com/liaradb/liaradb/encoder/base"
 	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/encoder/raw"
 	"github.com/liaradb/liaradb/structure/btree/key"
-	"github.com/liaradb/liaradb/structure/indexed"
-	"github.com/liaradb/liaradb/structure/tablename"
 )
 
 type Manager struct {

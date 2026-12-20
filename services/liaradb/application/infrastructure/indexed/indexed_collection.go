@@ -4,13 +4,13 @@ import (
 	"context"
 	"iter"
 
+	"github.com/liaradb/liaradb/application/infrastructure/tablename"
 	"github.com/liaradb/liaradb/encoder/serializer"
 	"github.com/liaradb/liaradb/storage/buffer/link"
 	"github.com/liaradb/liaradb/structure/btree"
 	"github.com/liaradb/liaradb/structure/btree/key"
 	"github.com/liaradb/liaradb/structure/heap"
 	"github.com/liaradb/liaradb/structure/heap/record"
-	"github.com/liaradb/liaradb/structure/tablename"
 )
 
 // TODO: Create a shared goroutine for each file to manage storage
