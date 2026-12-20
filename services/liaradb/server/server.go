@@ -23,7 +23,7 @@ import (
 	"google.golang.org/grpc"
 )
 
-type Application struct {
+type Server struct {
 	conf      configuration
 	fsys      *filecache.Cache
 	s         *grpc.Server
@@ -37,7 +37,7 @@ const (
 	inSize      = 100
 )
 
-func New(conf configuration, fsys *filecache.Cache) *Application {
+func New(conf configuration, fsys *filecache.Cache) *Server {
 	s := buffer.New(
 		fsys,
 		conf.Buffers,
@@ -54,7 +54,7 @@ func New(conf configuration, fsys *filecache.Cache) *Application {
 
 	txManager := transaction.NewManager(log, s, inSize)
 
-	return &Application{
+	return &Server{
 		conf:      conf,
 		fsys:      fsys,
 		txManager: txManager,
@@ -63,18 +63,18 @@ func New(conf configuration, fsys *filecache.Cache) *Application {
 }
 
 // TODO: Ensure all goroutines are stopped before calling close
-func (a *Application) Run(ctx context.Context) error {
+func (s *Server) Run(ctx context.Context) error {
 	ctxMain, cancelMain := context.WithCancel(ctx)
 
-	a.ot.init(ctxMain)
+	s.ot.init(ctxMain)
 
-	a.txManager.Run(ctxMain, func(err error) {
+	s.txManager.Run(ctxMain, func(err error) {
 		if err != nil {
 			panic(err)
 		}
 	})
 
-	if err := a.txManager.Recover(ctxMain, a.getPage, func(err error) {
+	if err := s.txManager.Recover(ctxMain, s.getPage, func(err error) {
 		if err != nil {
 			panic(err)
 		}
@@ -83,23 +83,23 @@ func (a *Application) Run(ctx context.Context) error {
 		return err
 	}
 
-	if err := a.initEventLog(ctxMain); err != nil {
+	if err := s.initEventLog(ctxMain); err != nil {
 		cancelMain()
 		return err
 	}
 
 	defer func() {
 		slog.Info("shutting down...")
-		a.stopListener()
-		a.close(ctx)
+		s.stopListener()
+		s.close(ctx)
 		cancelMain()
 	}()
 
 	ctxListen, cancelListen := WithSignal(ctxMain)
 	defer cancelListen()
 
-	a.initService()
-	if err := a.listen(); err != nil {
+	s.initService()
+	if err := s.listen(); err != nil {
 		slog.Error("failed to listen",
 			"error", err)
 	}
@@ -109,7 +109,7 @@ func (a *Application) Run(ctx context.Context) error {
 	return nil
 }
 
-func (a *Application) getPage(r *record.Record, b *buffer.Buffer) *page.Page {
+func (s *Server) getPage(r *record.Record, b *buffer.Buffer) *page.Page {
 	if tablename.IsBTree(r.FileRecordID().FileBlockID().FileName().String()) {
 		return heaprecord.NewPage(b.Raw()).Page
 	}
@@ -117,19 +117,19 @@ func (a *Application) getPage(r *record.Record, b *buffer.Buffer) *page.Page {
 	return page.NewFromSlice(b.Raw(), node.HeaderSize, 0)
 }
 
-func (a *Application) initEventLog(ctx context.Context) error {
-	return a.services.es.InitGlobalVersions(ctx,
-		a.fsys,
-		path.Join(a.conf.Directory, "tenants"))
+func (s *Server) initEventLog(ctx context.Context) error {
+	return s.services.es.InitGlobalVersions(ctx,
+		s.fsys,
+		path.Join(s.conf.Directory, "tenants"))
 }
 
-func (a *Application) listen() error {
-	return listener.Listen(a.conf.Port, a.s)
+func (s *Server) listen() error {
+	return listener.Listen(s.conf.Port, s.s)
 }
 
-func (a *Application) stopListener() {
+func (s *Server) stopListener() {
 	slog.Info("closing gRPC connections...")
-	a.s.GracefulStop()
+	s.s.GracefulStop()
 	slog.Info("closing gRPC connections complete")
 }
 
@@ -138,19 +138,19 @@ func (a *Application) stopListener() {
 //   - Cancel Context
 //   - Flush Log
 //   - Flush Buffers
-func (a *Application) close(ctx context.Context) {
+func (s *Server) close(ctx context.Context) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
 	slog.Info("flushing...")
-	if err := a.txManager.Shutdown(ctx, time.Now()); err != nil {
+	if err := s.txManager.Shutdown(ctx, time.Now()); err != nil {
 		slog.Error("unable to flush",
 			"error", err)
 	} else {
 		slog.Info("flushing complete")
 	}
 
-	if err := a.ot.shutdown(ctx); err != nil {
+	if err := s.ot.shutdown(ctx); err != nil {
 		slog.Error("unable to close open telemtry",
 			"error", err)
 	}
@@ -158,7 +158,7 @@ func (a *Application) close(ctx context.Context) {
 	slog.Info("shutdown complete")
 }
 
-func (a *Application) initService() {
+func (a *Server) initService() {
 	s := listener.NewServerBuilder().
 		AddUnary(
 			listener.LogGRPC(),
@@ -189,6 +189,6 @@ func (a *Application) initService() {
 type repositories struct {
 }
 
-func (a *Application) createRepositories() (*repositories, error) {
+func (s *Server) createRepositories() (*repositories, error) {
 	return &repositories{}, nil
 }

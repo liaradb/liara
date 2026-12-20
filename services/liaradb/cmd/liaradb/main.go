@@ -27,6 +27,6 @@ func run() error {
 		return err
 	}
 
-	a := server.New(conf, filecache.New())
-	return a.Run(context.Background())
+	s := server.New(conf, filecache.New())
+	return s.Run(context.Background())
 }
