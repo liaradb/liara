@@ -5,7 +5,7 @@ import (
 	"iter"
 
 	"github.com/liaradb/liaradb/encoder/wrap"
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/storage/page/slotlist"
 )
 

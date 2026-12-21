@@ -2,7 +2,7 @@ package freespace
 
 import (
 	"github.com/liaradb/liaradb/encoder/fixedbuffer"
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 )
 
 const RootSize = 1

@@ -3,7 +3,7 @@ package graph
 import (
 	"testing"
 
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 )
 
 func TestPointProperty(t *testing.T) {

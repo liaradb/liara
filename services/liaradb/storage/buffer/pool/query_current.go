@@ -1,6 +1,6 @@
 package pool
 
-import "github.com/liaradb/liaradb/storage/buffer/link"
+import "github.com/liaradb/liaradb/storage/link"
 
 type queryCurrent struct {
 	fileName link.FileName

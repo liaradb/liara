@@ -4,7 +4,7 @@ import (
 	"iter"
 	"slices"
 
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/storage/page/int16list"
 )
 

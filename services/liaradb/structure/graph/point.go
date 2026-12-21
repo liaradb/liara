@@ -1,6 +1,6 @@
 package graph
 
-import "github.com/liaradb/liaradb/storage/buffer/link"
+import "github.com/liaradb/liaradb/storage/link"
 
 type Point struct {
 	id       link.RecordID

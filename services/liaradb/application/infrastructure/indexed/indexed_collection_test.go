@@ -10,7 +10,7 @@ import (
 
 	"github.com/liaradb/liaradb/application/infrastructure/tablename"
 	"github.com/liaradb/liaradb/encoder/base"
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/structure/btree/key"
 	"github.com/liaradb/liaradb/structure/heap"
 	"github.com/liaradb/liaradb/structure/heap/record"

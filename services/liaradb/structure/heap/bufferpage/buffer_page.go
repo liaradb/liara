@@ -1,7 +1,7 @@
 package bufferpage
 
 import (
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/transaction/bufferlist"
 	"github.com/liaradb/liaradb/structure/heap/record"

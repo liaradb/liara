@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/storage/transaction/bufferlist"
 	"github.com/liaradb/liaradb/storage/transaction/record"
 	"github.com/liaradb/liaradb/structure/btree/key"

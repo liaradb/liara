@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/liaradb/liaradb/encoder/fixedbuffer"
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/storage/page"
 	"github.com/liaradb/liaradb/storage/transaction/bufferlist"
 	"github.com/liaradb/liaradb/storage/transaction/record"

@@ -6,8 +6,8 @@ import (
 	"iter"
 
 	"github.com/liaradb/liaradb/encoder/fixedbuffer"
-	"github.com/liaradb/liaradb/storage/buffer/link"
 	"github.com/liaradb/liaradb/storage/filecache"
+	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/recovery/pageiterator"
 	"github.com/liaradb/liaradb/storage/recovery/pagepool"

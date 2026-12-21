@@ -2,7 +2,7 @@ package keynode
 
 import (
 	"github.com/liaradb/liaradb/encoder/scan"
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/structure/btree/key"
 )
 

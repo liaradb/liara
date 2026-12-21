@@ -1,7 +1,7 @@
 package pool
 
 import (
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 )
 
 type queryByID struct {

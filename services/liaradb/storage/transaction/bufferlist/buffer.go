@@ -2,7 +2,7 @@ package bufferlist
 
 import (
 	"github.com/liaradb/liaradb/storage/buffer"
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 )
 
 type Buffer struct {

@@ -4,7 +4,7 @@ import (
 	"io"
 	"sync"
 
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 )
 
 type Buffer struct {

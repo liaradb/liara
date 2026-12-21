@@ -4,7 +4,7 @@ import (
 	"context"
 	"iter"
 
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/structure/btree/key"
 	"github.com/liaradb/liaradb/structure/btree/node"
 	"github.com/liaradb/liaradb/structure/log"

@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/liaradb/liaradb/encoder/multi"
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/storage/page"
 	"github.com/liaradb/liaradb/structure/log"
 )

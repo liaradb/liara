@@ -6,7 +6,7 @@ import (
 
 	"github.com/liaradb/liaradb/application/infrastructure/tablename"
 	"github.com/liaradb/liaradb/encoder/serializer"
-	"github.com/liaradb/liaradb/storage/buffer/link"
+	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/structure/btree"
 	"github.com/liaradb/liaradb/structure/btree/key"
 	"github.com/liaradb/liaradb/structure/heap"
