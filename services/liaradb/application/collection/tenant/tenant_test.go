@@ -9,9 +9,9 @@ import (
 
 	"github.com/liaradb/liaradb/access/btree/key"
 	"github.com/liaradb/liaradb/access/heap"
+	"github.com/liaradb/liaradb/application/collection/indexed"
 	"github.com/liaradb/liaradb/application/domain/entity"
 	"github.com/liaradb/liaradb/application/domain/value"
-	"github.com/liaradb/liaradb/application/infrastructure/indexed"
 	"github.com/liaradb/liaradb/util/testing/storagetesting"
 	"github.com/liaradb/liaradb/util/testing/txtesting"
 )

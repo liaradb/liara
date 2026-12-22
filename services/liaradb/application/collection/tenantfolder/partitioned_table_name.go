@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"path"
 
+	"github.com/liaradb/liaradb/application/collection/tablename"
 	"github.com/liaradb/liaradb/application/domain/value"
-	"github.com/liaradb/liaradb/application/infrastructure/tablename"
 	"github.com/liaradb/liaradb/encoder/base"
 	"github.com/liaradb/liaradb/storage/link"
 )

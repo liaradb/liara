@@ -5,9 +5,9 @@ import (
 
 	"github.com/liaradb/liaradb/access/btree"
 	"github.com/liaradb/liaradb/access/btree/key"
+	"github.com/liaradb/liaradb/application/collection/eventlog"
+	"github.com/liaradb/liaradb/application/collection/tenantfolder"
 	"github.com/liaradb/liaradb/application/domain/entity"
-	"github.com/liaradb/liaradb/application/infrastructure/eventlog"
-	"github.com/liaradb/liaradb/application/infrastructure/tenantfolder"
 	"github.com/liaradb/liaradb/storage/transaction"
 	"github.com/liaradb/liaradb/util/set"
 )

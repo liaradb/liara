@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/liaradb/liaradb/application/collection/tablename"
 	"github.com/liaradb/liaradb/application/domain/value"
-	"github.com/liaradb/liaradb/application/infrastructure/tablename"
 	"github.com/liaradb/liaradb/storage/filecache"
 )
 

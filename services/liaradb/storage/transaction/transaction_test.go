@@ -7,8 +7,8 @@ import (
 	"testing"
 	"testing/synctest"
 
+	"github.com/liaradb/liaradb/application/collection/tenantfolder"
 	"github.com/liaradb/liaradb/application/domain/value"
-	"github.com/liaradb/liaradb/application/infrastructure/tenantfolder"
 	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/transaction/record"

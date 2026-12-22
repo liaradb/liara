@@ -5,8 +5,8 @@ import (
 	"iter"
 
 	"github.com/liaradb/liaradb/access/btree/key"
-	"github.com/liaradb/liaradb/application/infrastructure/indexed"
-	"github.com/liaradb/liaradb/application/infrastructure/tablename"
+	"github.com/liaradb/liaradb/application/collection/indexed"
+	"github.com/liaradb/liaradb/application/collection/tablename"
 	"github.com/liaradb/liaradb/encoder/serializer"
 )
 

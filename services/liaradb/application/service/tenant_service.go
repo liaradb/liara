@@ -4,10 +4,10 @@ import (
 	"context"
 	"iter"
 
+	"github.com/liaradb/liaradb/application/collection/tenant"
 	"github.com/liaradb/liaradb/application/domain/command"
 	"github.com/liaradb/liaradb/application/domain/entity"
 	"github.com/liaradb/liaradb/application/domain/value"
-	"github.com/liaradb/liaradb/application/infrastructure/tenant"
 	"github.com/liaradb/liaradb/storage/transaction"
 )
 

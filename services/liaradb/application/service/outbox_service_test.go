@@ -8,14 +8,14 @@ import (
 	"uuid"
 
 	"github.com/liaradb/liaradb/access/heap"
+	"github.com/liaradb/liaradb/application/collection/idempotency"
+	"github.com/liaradb/liaradb/application/collection/indexed"
+	"github.com/liaradb/liaradb/application/collection/outbox"
+	"github.com/liaradb/liaradb/application/collection/tenant"
 	"github.com/liaradb/liaradb/application/domain/command"
 	"github.com/liaradb/liaradb/application/domain/entity"
 	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/value"
-	"github.com/liaradb/liaradb/application/infrastructure/idempotency"
-	"github.com/liaradb/liaradb/application/infrastructure/indexed"
-	"github.com/liaradb/liaradb/application/infrastructure/outbox"
-	"github.com/liaradb/liaradb/application/infrastructure/tenant"
 	"github.com/liaradb/liaradb/util/testing/should"
 )
 

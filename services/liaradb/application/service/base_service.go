@@ -3,12 +3,12 @@ package service
 import (
 	"context"
 
+	"github.com/liaradb/liaradb/application/collection/idempotency"
+	"github.com/liaradb/liaradb/application/collection/indexed"
+	"github.com/liaradb/liaradb/application/collection/tablename"
+	"github.com/liaradb/liaradb/application/collection/tenant"
 	"github.com/liaradb/liaradb/application/domain/entity"
 	"github.com/liaradb/liaradb/application/domain/value"
-	"github.com/liaradb/liaradb/application/infrastructure/idempotency"
-	"github.com/liaradb/liaradb/application/infrastructure/indexed"
-	"github.com/liaradb/liaradb/application/infrastructure/tablename"
-	"github.com/liaradb/liaradb/application/infrastructure/tenant"
 	"github.com/liaradb/liaradb/storage/transaction"
 )
 

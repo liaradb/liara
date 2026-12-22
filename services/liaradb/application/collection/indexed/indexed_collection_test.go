@@ -11,7 +11,7 @@ import (
 	"github.com/liaradb/liaradb/access/btree/key"
 	"github.com/liaradb/liaradb/access/heap"
 	"github.com/liaradb/liaradb/access/heap/record"
-	"github.com/liaradb/liaradb/application/infrastructure/tablename"
+	"github.com/liaradb/liaradb/application/collection/tablename"
 	"github.com/liaradb/liaradb/encoder/base"
 	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/util/testing/storagetesting"
