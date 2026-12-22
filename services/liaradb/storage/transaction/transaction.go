@@ -2,9 +2,9 @@ package transaction
 
 import (
 	"context"
-	"errors"
 
 	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/page"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/transaction/bufferlist"
 	"github.com/liaradb/liaradb/storage/transaction/locktable"
@@ -18,6 +18,28 @@ type Transaction struct {
 	bufferList     *bufferlist.BufferList
 	concurrencyMgr *locktable.ConcurrencyMgr[ItemID]
 	manager        *Manager
+	undoRecords    []*undoRecord
+}
+
+type undoRecord struct {
+	lsn    logpage.LogSequenceNumber
+	action record.Action
+	frid   link.FileRecordID
+	prev   []byte
+}
+
+func newUndoRecord(
+	lsn logpage.LogSequenceNumber,
+	action record.Action,
+	frid link.FileRecordID,
+	prev []byte,
+) *undoRecord {
+	return &undoRecord{
+		lsn:    lsn,
+		action: action,
+		frid:   frid,
+		prev:   prev,
+	}
 }
 
 func newTransaction(
@@ -96,7 +118,11 @@ func (t *Transaction) run[R any](
 
 	r, err := f()
 	if err != nil {
-		return r, errors.Join(err, t.rollback(ctx))
+		if err := t.rollback(ctx); err != nil {
+			panic(err)
+		}
+
+		return r, err
 	}
 
 	return r, t.commit(ctx)
@@ -114,8 +140,38 @@ func (t *Transaction) commit(ctx context.Context) error {
 }
 
 func (t *Transaction) rollback(ctx context.Context) error {
-	_, err := t.log.Rollback(ctx, t.id)
-	return err
+	if _, err := t.log.Rollback(ctx, t.id); err != nil {
+		return err
+	}
+
+	// for _, ur := range slices.Backward(t.undoRecords) {
+	// 	if err := t.revert(ctx, ur); err != nil {
+	// 		return err
+	// 	}
+	// }
+
+	return nil
+}
+
+func (t *Transaction) revert(ctx context.Context, ur *undoRecord) error {
+	b, err := t.bufferList.Pin(ctx, ur.frid.FileBlockID())
+	if err != nil {
+		return err
+	}
+
+	// TODO: Get page header sizes
+	p := page.NewFromSlice(b.Raw(), 0, 0)
+	switch ur.action {
+	case record.ActionAppend:
+		p.RevertAppend()
+	case record.ActionClear:
+	case record.ActionInsert:
+	case record.ActionRemove:
+	case record.ActionUpdate:
+	case record.ActionUpdateHeader:
+	}
+
+	return nil
 }
 
 func (t *Transaction) Append(
@@ -123,10 +179,13 @@ func (t *Transaction) Append(
 	frid link.FileRecordID,
 	data []byte,
 ) (logpage.LogSequenceNumber, error) {
-	return t.log.Append(ctx,
-		t.id,
-		frid,
-		data)
+	lsn, err := t.log.Append(ctx, t.id, frid, data)
+	if err == nil {
+		t.undoRecords = append(t.undoRecords,
+			newUndoRecord(lsn, record.ActionAppend, frid, nil))
+	}
+
+	return lsn, err
 }
 
 func (t *Transaction) Insert(
@@ -134,10 +193,13 @@ func (t *Transaction) Insert(
 	frid link.FileRecordID,
 	data []byte,
 ) (logpage.LogSequenceNumber, error) {
-	return t.log.Insert(ctx,
-		t.id,
-		frid,
-		data)
+	lsn, err := t.log.Insert(ctx, t.id, frid, data)
+	if err == nil {
+		t.undoRecords = append(t.undoRecords,
+			newUndoRecord(lsn, record.ActionInsert, frid, nil))
+	}
+
+	return lsn, err
 }
 
 func (t *Transaction) Update(
@@ -146,11 +208,13 @@ func (t *Transaction) Update(
 	data []byte,
 	prev []byte,
 ) (logpage.LogSequenceNumber, error) {
-	return t.log.Update(ctx,
-		t.id,
-		frid,
-		data,
-		prev)
+	lsn, err := t.log.Update(ctx, t.id, frid, data, prev)
+	if err == nil {
+		t.undoRecords = append(t.undoRecords,
+			newUndoRecord(lsn, record.ActionUpdate, frid, prev))
+	}
+
+	return lsn, err
 }
 
 func (t *Transaction) Clear(
@@ -158,10 +222,13 @@ func (t *Transaction) Clear(
 	frid link.FileRecordID,
 	prev []byte,
 ) (logpage.LogSequenceNumber, error) {
-	return t.log.Clear(ctx,
-		t.id,
-		frid,
-		prev)
+	lsn, err := t.log.Clear(ctx, t.id, frid, prev)
+	if err == nil {
+		t.undoRecords = append(t.undoRecords,
+			newUndoRecord(lsn, record.ActionClear, frid, prev))
+	}
+
+	return lsn, err
 }
 
 func (t *Transaction) UpdateHeader(
@@ -170,11 +237,13 @@ func (t *Transaction) UpdateHeader(
 	data []byte,
 	prev []byte,
 ) (logpage.LogSequenceNumber, error) {
-	return t.log.UpdateHeader(ctx,
-		t.id,
-		frid,
-		data,
-		prev)
+	lsn, err := t.log.UpdateHeader(ctx, t.id, frid, data, prev)
+	if err == nil {
+		t.undoRecords = append(t.undoRecords,
+			newUndoRecord(lsn, record.ActionUpdateHeader, frid, prev))
+	}
+
+	return lsn, err
 }
 
 func (t *Transaction) Pin(ctx context.Context, fbid link.FileBlockID) (*bufferlist.Buffer, error) {
