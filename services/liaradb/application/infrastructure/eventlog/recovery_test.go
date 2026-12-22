@@ -7,6 +7,7 @@ import (
 	"testing"
 	"testing/synctest"
 
+	"github.com/liaradb/liaradb/access/heap"
 	"github.com/liaradb/liaradb/application/domain/entity"
 	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/value"
@@ -15,7 +16,6 @@ import (
 	"github.com/liaradb/liaradb/application/infrastructure/tenantfolder"
 	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/storage/filecache"
-	"github.com/liaradb/liaradb/structure/heap"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 	"github.com/liaradb/liaradb/util/testing/txtesting"
 )

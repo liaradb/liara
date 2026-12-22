@@ -3,7 +3,7 @@ package indexed
 import (
 	"context"
 
-	"github.com/liaradb/liaradb/structure/log"
+	"github.com/liaradb/liaradb/access/log"
 )
 
 type Transaction interface {

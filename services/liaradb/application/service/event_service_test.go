@@ -8,6 +8,7 @@ import (
 	"time"
 	"uuid"
 
+	"github.com/liaradb/liaradb/access/heap"
 	"github.com/liaradb/liaradb/application/domain/command"
 	"github.com/liaradb/liaradb/application/domain/entity"
 	"github.com/liaradb/liaradb/application/domain/globalversion"
@@ -23,7 +24,6 @@ import (
 	"github.com/liaradb/liaradb/storage/filecache"
 	"github.com/liaradb/liaradb/storage/transaction"
 	"github.com/liaradb/liaradb/storage/transaction/log"
-	"github.com/liaradb/liaradb/structure/heap"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 	"github.com/liaradb/liaradb/util/testing/should"
 	"github.com/liaradb/liaradb/util/testing/storagetesting"

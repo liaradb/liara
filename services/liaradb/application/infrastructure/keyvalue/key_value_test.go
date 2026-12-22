@@ -7,13 +7,13 @@ import (
 	"testing"
 	"testing/synctest"
 
+	"github.com/liaradb/liaradb/access/btree/key"
+	"github.com/liaradb/liaradb/access/heap"
 	"github.com/liaradb/liaradb/application/domain/value"
 	"github.com/liaradb/liaradb/application/infrastructure/indexed"
 	"github.com/liaradb/liaradb/application/infrastructure/tablename"
 	"github.com/liaradb/liaradb/application/infrastructure/tenantfolder"
 	"github.com/liaradb/liaradb/encoder/base"
-	"github.com/liaradb/liaradb/structure/btree/key"
-	"github.com/liaradb/liaradb/structure/heap"
 	"github.com/liaradb/liaradb/util/testing/storagetesting"
 	"github.com/liaradb/liaradb/util/testing/txtesting"
 )

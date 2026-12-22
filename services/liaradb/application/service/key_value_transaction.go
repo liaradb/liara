@@ -3,10 +3,10 @@ package service
 import (
 	"context"
 
+	"github.com/liaradb/liaradb/access/btree/key"
 	"github.com/liaradb/liaradb/application/domain/entity"
 	"github.com/liaradb/liaradb/application/infrastructure/keyvalue"
 	"github.com/liaradb/liaradb/application/infrastructure/tablename"
-	"github.com/liaradb/liaradb/structure/btree/key"
 	"github.com/liaradb/liaradb/util/set"
 )
 

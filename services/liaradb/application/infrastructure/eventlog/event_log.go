@@ -5,15 +5,15 @@ import (
 	"errors"
 	"iter"
 
+	"github.com/liaradb/liaradb/access/btree"
+	"github.com/liaradb/liaradb/access/btree/key"
+	"github.com/liaradb/liaradb/access/heap/record"
 	"github.com/liaradb/liaradb/application/domain/entity"
 	"github.com/liaradb/liaradb/application/domain/globalversion"
 	"github.com/liaradb/liaradb/application/domain/value"
 	"github.com/liaradb/liaradb/application/infrastructure/indexed"
 	"github.com/liaradb/liaradb/application/infrastructure/tablename"
 	"github.com/liaradb/liaradb/encoder/scan"
-	"github.com/liaradb/liaradb/structure/btree"
-	"github.com/liaradb/liaradb/structure/btree/key"
-	"github.com/liaradb/liaradb/structure/heap/record"
 )
 
 type EventLog struct {

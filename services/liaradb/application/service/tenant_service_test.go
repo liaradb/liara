@@ -7,12 +7,12 @@ import (
 	"testing"
 	"testing/synctest"
 
+	"github.com/liaradb/liaradb/access/heap"
 	"github.com/liaradb/liaradb/application/domain/command"
 	"github.com/liaradb/liaradb/application/domain/entity"
 	"github.com/liaradb/liaradb/application/domain/value"
 	"github.com/liaradb/liaradb/application/infrastructure/indexed"
 	"github.com/liaradb/liaradb/application/infrastructure/tenant"
-	"github.com/liaradb/liaradb/structure/heap"
 	"github.com/liaradb/liaradb/util/testing/should"
 )
 
