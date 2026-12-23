@@ -11,6 +11,7 @@ import (
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/transaction/log"
 	"github.com/liaradb/liaradb/storage/transaction/record"
+	"github.com/liaradb/liaradb/storage/transaction/restore"
 	"github.com/liaradb/liaradb/util/set"
 )
 
@@ -63,22 +64,10 @@ func (re *Replay) recoverRecord(ctx context.Context, r *record.Record) error {
 		return re.recoverStart(r)
 	case record.ActionCommit:
 		return re.recoverCommit()
-	case record.ActionAppend:
-		return re.recoverAppend(ctx, r)
-	case record.ActionInsert:
-		return re.recoverInsert(ctx, r)
-	case record.ActionUpdateHeader:
-		return re.recoverUpdateHeader(ctx, r)
-	case record.ActionRemove:
-		return re.recoverRemove(ctx, r)
-	case record.ActionClear:
-		return re.recordClear(ctx, r)
 	case record.ActionRollback:
 		return re.recoverRollback()
-	case record.ActionUpdate:
-		return re.recoverUpdate(ctx, r)
 	default:
-		return ErrActionUnknown
+		return re.recoverPage(ctx, r)
 	}
 }
 
@@ -113,109 +102,23 @@ func (re *Replay) recoverCommit() error {
 	return nil
 }
 
-func (re *Replay) recoverAppend(ctx context.Context, r *record.Record) error {
-	b, err := re.s.Request(ctx, r.FileRecordID().FileBlockID())
-	if err != nil {
-		return err
-	}
-
-	defer b.Release()
-
-	p := re.getPage(r.FileRecordID(), b.Raw())
-	if re.skipLSN(r, p) {
-		return nil
-	}
-
-	p.RecoverAppend(r.Data())
-	return nil
-}
-
-func (re *Replay) recoverInsert(ctx context.Context, r *record.Record) error {
-	b, err := re.s.Request(ctx, r.FileRecordID().FileBlockID())
-	if err != nil {
-		return err
-	}
-
-	defer b.Release()
-
-	p := re.getPage(r.FileRecordID(), b.Raw())
-	if re.skipLSN(r, p) {
-		return nil
-	}
-
-	p.RecoverInsert(r.FileRecordID().SlotID(), r.Data())
-	return nil
-}
-
-func (re *Replay) recoverUpdateHeader(ctx context.Context, r *record.Record) error {
-	b, err := re.s.Request(ctx, r.FileRecordID().FileBlockID())
-	if err != nil {
-		return err
-	}
-
-	defer b.Release()
-
-	p := re.getPage(r.FileRecordID(), b.Raw())
-	if re.skipLSN(r, p) {
-		return nil
-	}
-
-	p.RecoverHeader(r.Data())
-	return nil
-}
-
-func (re *Replay) recoverRemove(ctx context.Context, r *record.Record) error {
-	b, err := re.s.Request(ctx, r.FileRecordID().FileBlockID())
-	if err != nil {
-		return err
-	}
-
-	defer b.Release()
-
-	p := re.getPage(r.FileRecordID(), b.Raw())
-	if re.skipLSN(r, p) {
-		return nil
-	}
-
-	// TODO: Run remove method
-	return nil
-}
-
-func (re *Replay) recoverUpdate(ctx context.Context, r *record.Record) error {
-	b, err := re.s.Request(ctx, r.FileRecordID().FileBlockID())
-	if err != nil {
-		return err
-	}
-
-	defer b.Release()
-
-	p := re.getPage(r.FileRecordID(), b.Raw())
-	if re.skipLSN(r, p) {
-		return nil
-	}
-
-	p.RecoverUpdate(r.FileRecordID().SlotID(), r.Data())
-	return nil
-}
-
-func (re *Replay) recordClear(ctx context.Context, r *record.Record) error {
-	b, err := re.s.Request(ctx, r.FileRecordID().FileBlockID())
-	if err != nil {
-		return err
-	}
-
-	defer b.Release()
-
-	p := re.getPage(r.FileRecordID(), b.Raw())
-	if re.skipLSN(r, p) {
-		return nil
-	}
-
-	p.RecoverClear()
-	return nil
-}
-
 func (re *Replay) recoverRollback() error {
+	return nil
+}
+
+func (re *Replay) recoverPage(ctx context.Context, r *record.Record) error {
+	b, err := re.s.Request(ctx, r.FileRecordID().FileBlockID())
+	if err != nil {
+		return err
+	}
+
+	defer b.Release()
+
+	p := re.getPage(r.FileRecordID(), b.Raw())
+	if !re.skipLSN(r, p) {
+		restore.Restore(p, r)
+	}
+
 	return nil
 }
 

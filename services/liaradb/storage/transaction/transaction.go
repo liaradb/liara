@@ -10,6 +10,7 @@ import (
 	"github.com/liaradb/liaradb/storage/transaction/locktable"
 	"github.com/liaradb/liaradb/storage/transaction/log"
 	"github.com/liaradb/liaradb/storage/transaction/record"
+	"github.com/liaradb/liaradb/storage/transaction/restore"
 )
 
 type Transaction struct {
@@ -154,15 +155,7 @@ func (t *Transaction) revert(ur *undoRecord) error {
 	}
 
 	p := t.manager.getPage(ur.FileRecordID(), b.Raw())
-	switch ur.Action() {
-	case record.ActionAppend:
-		p.RevertAppend()
-	case record.ActionClear:
-	case record.ActionInsert:
-	case record.ActionRemove:
-	case record.ActionUpdate:
-	case record.ActionUpdateHeader:
-	}
+	restore.Revert(p, ur.Record)
 
 	return nil
 }
