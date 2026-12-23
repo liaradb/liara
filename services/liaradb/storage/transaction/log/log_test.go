@@ -16,6 +16,7 @@ import (
 	"github.com/liaradb/liaradb/util/testing/filetesting"
 )
 
+// TODO: Test Record results
 func TestLog_Default(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, testLog_Default)
@@ -40,7 +41,7 @@ func testLog_Append(t *testing.T) {
 	var data = []byte{0, 1, 2, 3, 4, 5}
 	var reverse = []byte{6, 7, 8, 9, 10, 11}
 
-	if lsn, err := l.Update(ctx,
+	if lsn, _, err := l.Update(ctx,
 		record.NewTransactionID(2),
 		frid,
 		data,
@@ -70,7 +71,7 @@ func testLog_Append__Large(t *testing.T) {
 	}
 	var reverse = []byte{6, 7, 8, 9, 10, 11}
 
-	if _, err := l.Update(ctx,
+	if _, _, err := l.Update(ctx,
 		record.NewTransactionID(2),
 		frid,
 		data,
@@ -95,7 +96,7 @@ func TestLog_Flush(t *testing.T) {
 			l := createLogStart(t, 320, 3, 320)
 			frid := link.NewFileRecordID(link.NewFileBlockID("", 1), 2)
 
-			if _, err := l.Update(ctx,
+			if _, _, err := l.Update(ctx,
 				record.NewTransactionID(2),
 				frid,
 				data,
@@ -106,7 +107,7 @@ func TestLog_Flush(t *testing.T) {
 
 			testPosition(t, l, logpage.NewLogSequenceNumber(0), logpage.NewLogSequenceNumber(1))
 
-			if _, err := l.Update(ctx,
+			if _, _, err := l.Update(ctx,
 				record.NewTransactionID(2),
 				frid,
 				data,
@@ -132,7 +133,7 @@ func TestLog_Flush(t *testing.T) {
 			l := createLogStart(t, 320, 3, 320)
 			frid := link.NewFileRecordID(link.NewFileBlockID("", 1), 2)
 
-			if _, err := l.Update(ctx,
+			if _, _, err := l.Update(ctx,
 				record.NewTransactionID(2),
 				frid,
 				data,
@@ -141,7 +142,7 @@ func TestLog_Flush(t *testing.T) {
 				t.Error(err)
 			}
 
-			if _, err := l.Update(ctx,
+			if _, _, err := l.Update(ctx,
 				record.NewTransactionID(2),
 				frid,
 				data,
@@ -166,7 +167,7 @@ func TestLog_Flush(t *testing.T) {
 			frid := link.NewFileRecordID(link.NewFileBlockID("", 1), 2)
 			count := 14
 			for range count {
-				if _, err := l.Update(ctx,
+				if _, _, err := l.Update(ctx,
 					record.NewTransactionID(2),
 					frid,
 					data,
@@ -193,7 +194,7 @@ func TestLog_Flush(t *testing.T) {
 			l := createLogStart(t, 48, 1, 2)
 			frid := link.NewFileRecordID(link.NewFileBlockID("", 1), 2)
 
-			if _, err := l.Update(ctx,
+			if _, _, err := l.Update(ctx,
 				record.NewTransactionID(2),
 				frid,
 				data,
@@ -211,7 +212,7 @@ func TestLog_Flush(t *testing.T) {
 			l := createLogStart(t, 320, 3, 320)
 			frid := link.NewFileRecordID(link.NewFileBlockID("", 1), 2)
 
-			if _, err := l.Update(ctx,
+			if _, _, err := l.Update(ctx,
 				record.NewTransactionID(2),
 				frid,
 				data,
@@ -224,7 +225,7 @@ func TestLog_Flush(t *testing.T) {
 				t.Error(err)
 			}
 
-			if _, err := l.Update(ctx,
+			if _, _, err := l.Update(ctx,
 				record.NewTransactionID(2),
 				frid,
 				data,
@@ -256,7 +257,7 @@ func testLog_FlushCheckpoint(t *testing.T) {
 	var data = []byte{0, 1, 2, 3, 4, 5}
 	var reverse = []byte{6, 7, 8, 9, 10, 11}
 
-	if _, err := l.Update(ctx,
+	if _, _, err := l.Update(ctx,
 		record.NewTransactionID(2),
 		frid,
 		data,
@@ -339,7 +340,7 @@ func testLog_Iterate(t *testing.T) {
 	count := 100
 	records, _ := createRecords(uint64(count), 0)
 	for _, rec := range records {
-		if _, err := l.Update(ctx,
+		if _, _, err := l.Update(ctx,
 			rec.TransactionID(),
 			frid,
 			rec.Data(),
@@ -406,7 +407,7 @@ func testLog_Recover(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if _, err := l.Update(ctx,
+		if _, _, err := l.Update(ctx,
 			r0.TransactionID(),
 			link.NewFileRecordID(link.NewFileBlockID("", 1), 2),
 			r0.Data(),
@@ -419,7 +420,7 @@ func testLog_Recover(t *testing.T) {
 			t.Error(err)
 		}
 
-		if _, err := l.Update(ctx,
+		if _, _, err := l.Update(ctx,
 			r1.TransactionID(),
 			link.NewFileRecordID(link.NewFileBlockID("", 1), 2),
 			r1.Data(),
@@ -500,7 +501,7 @@ func testLog_RecoverMany(t *testing.T) {
 		}
 
 		for _, rec := range records1 {
-			if _, err := l.Update(ctx,
+			if _, _, err := l.Update(ctx,
 				rec.TransactionID(),
 				link.NewFileRecordID(link.NewFileBlockID("", 1), 2),
 				rec.Data(),
@@ -566,7 +567,7 @@ func testLog_RecoverMany(t *testing.T) {
 		}
 
 		for _, rec := range records2 {
-			if _, err := l.Update(ctx,
+			if _, _, err := l.Update(ctx,
 				rec.TransactionID(),
 				link.NewFileRecordID(link.NewFileBlockID("", 1), 2),
 				rec.Data(),
@@ -638,7 +639,7 @@ func testLog_Recover__Iterate(t *testing.T) {
 	count := 100
 	records, _ := createRecords(uint64(count), 0)
 	for _, rec := range records {
-		if _, err := l.Update(ctx,
+		if _, _, err := l.Update(ctx,
 			rec.TransactionID(),
 			link.NewFileRecordID(link.NewFileBlockID("", 1), 2),
 			rec.Data(),
@@ -699,7 +700,7 @@ func testLog_Commit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := l.Insert(ctx,
+	if _, _, err := l.Insert(ctx,
 		txid1,
 		link.NewFileRecordID(link.NewFileBlockID("", 1), 2),
 		make([]byte, 200)); err != nil {
@@ -716,7 +717,7 @@ func testLog_Commit(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := l.Insert(ctx,
+	if _, _, err := l.Insert(ctx,
 		txid2,
 		link.NewFileRecordID(link.NewFileBlockID("", 1), 2),
 		make([]byte, 200)); err != nil {
@@ -791,7 +792,7 @@ func testLog_Insert(t *testing.T) {
 	l := createLogAllStart(t, 320, 3, 320, fsys, dir)
 	var data = []byte{0, 1, 2, 3, 4, 5}
 
-	if lsn, err := l.Insert(ctx,
+	if lsn, _, err := l.Insert(ctx,
 		record.NewTransactionID(2),
 		link.NewFileRecordID(link.NewFileBlockID("", 1), 2),
 		data,
@@ -850,7 +851,7 @@ func testLog_InsertAndCommit(t *testing.T) {
 		}
 	})
 
-	if lsn, err := l.Insert(ctx,
+	if lsn, _, err := l.Insert(ctx,
 		record.NewTransactionID(2),
 		link.NewFileRecordID(link.NewFileBlockID("", 1), 2),
 		data,
@@ -1003,7 +1004,7 @@ func testLog_Update(t *testing.T) {
 	var data = []byte{0, 1, 2, 3, 4, 5}
 	var reverse = []byte{6, 7, 8, 9, 10, 11}
 
-	if lsn, err := l.Update(ctx,
+	if lsn, _, err := l.Update(ctx,
 		record.NewTransactionID(2),
 		link.NewFileRecordID(link.NewFileBlockID("", 1), 2),
 		data,

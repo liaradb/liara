@@ -45,7 +45,7 @@ func TestReplay(t *testing.T) {
 				t.Errorf("incorrect value: %v, expected: %v", lsn, 1)
 			}
 
-			if lsn, err := l.Insert(t.Context(),
+			if lsn, _, err := l.Insert(t.Context(),
 				txid,
 				link.FileRecordID{},
 				[]byte{1, 2, 3, 4, 5},
@@ -107,7 +107,7 @@ func TestReplay(t *testing.T) {
 				t.Errorf("incorrect value: %v, expected: %v", lsn, 1)
 			}
 
-			if lsn, err := l.Insert(t.Context(),
+			if lsn, _, err := l.Insert(t.Context(),
 				txid,
 				link.FileRecordID{},
 				[]byte{1, 2, 3, 4, 5},

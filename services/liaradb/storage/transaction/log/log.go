@@ -97,6 +97,14 @@ func (l *Log) getFlushStatus() (lowWater, highWater logpage.LogSequenceNumber, e
 	return
 }
 
+func (l *Log) append(
+	ctx context.Context,
+	r *record.Record,
+) (logpage.LogSequenceNumber, *record.Record, error) {
+	lsn, err := l.rq.Append(ctx, r)
+	return lsn, r, err
+}
+
 func (l *Log) Start(
 	ctx context.Context,
 	txid record.TransactionID,
@@ -138,8 +146,8 @@ func (l *Log) Append(
 	txid record.TransactionID,
 	frid link.FileRecordID,
 	data []byte,
-) (logpage.LogSequenceNumber, error) {
-	return l.rq.Append(ctx, record.New(
+) (logpage.LogSequenceNumber, *record.Record, error) {
+	return l.append(ctx, record.New(
 		txid,
 		frid,
 		record.ActionAppend,
@@ -152,8 +160,8 @@ func (l *Log) Insert(
 	txid record.TransactionID,
 	frid link.FileRecordID,
 	data []byte,
-) (logpage.LogSequenceNumber, error) {
-	return l.rq.Append(ctx, record.New(
+) (logpage.LogSequenceNumber, *record.Record, error) {
+	return l.append(ctx, record.New(
 		txid,
 		frid,
 		record.ActionInsert,
@@ -166,8 +174,8 @@ func (l *Log) Clear(
 	txid record.TransactionID,
 	frid link.FileRecordID,
 	data []byte,
-) (logpage.LogSequenceNumber, error) {
-	return l.rq.Append(ctx, record.New(
+) (logpage.LogSequenceNumber, *record.Record, error) {
+	return l.append(ctx, record.New(
 		txid,
 		frid,
 		record.ActionClear,
@@ -181,8 +189,8 @@ func (l *Log) Update(
 	frid link.FileRecordID,
 	data []byte,
 	prev []byte,
-) (logpage.LogSequenceNumber, error) {
-	return l.rq.Append(ctx, record.New(
+) (logpage.LogSequenceNumber, *record.Record, error) {
+	return l.append(ctx, record.New(
 		txid,
 		frid,
 		record.ActionUpdate,
@@ -196,8 +204,8 @@ func (l *Log) UpdateHeader(
 	frid link.FileRecordID,
 	data []byte,
 	prev []byte,
-) (logpage.LogSequenceNumber, error) {
-	return l.rq.Append(ctx, record.New(
+) (logpage.LogSequenceNumber, *record.Record, error) {
+	return l.append(ctx, record.New(
 		txid,
 		frid,
 		record.ActionUpdateHeader,
