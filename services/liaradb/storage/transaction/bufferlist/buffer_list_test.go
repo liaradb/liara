@@ -138,6 +138,30 @@ func TestBufferList(t *testing.T) {
 			t.Errorf("incorrect reads: %v, expected: %v", r, 1)
 		}
 	}))
+
+	t.Run("should get", storagetesting.Sync(1, 1024, func(t *testing.T, s storagetesting.Storage) {
+		ctx := t.Context()
+		bl := NewBufferList(s.Storage)
+		defer bl.Release()
+
+		fn := link.NewFileName("testfile")
+
+		b0, err := bl.Pin(ctx, fn.FileBlockID(1))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		b1, ok := bl.Get(fn.FileBlockID(1))
+		if !ok {
+			t.Fatal("should return value")
+		} else if b1 != b0 {
+			t.Errorf("incorrect result: %v, expected: %v", b1, b0)
+		}
+
+		if _, ok := bl.Get(fn.FileBlockID(2)); ok {
+			t.Fatal("should not return value")
+		}
+	}))
 }
 
 func TestBufferList_PinNext(t *testing.T) {

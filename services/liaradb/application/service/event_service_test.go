@@ -22,6 +22,8 @@ import (
 	"github.com/liaradb/liaradb/application/domain/value"
 	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/storage/filecache"
+	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/page"
 	"github.com/liaradb/liaradb/storage/transaction"
 	"github.com/liaradb/liaradb/storage/transaction/log"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
@@ -1268,7 +1270,9 @@ func createManagerFromFileSystem(
 	l := createLog(t, fsys, dir, pageSize, maxRecordSize)
 	s := storagetesting.CreateStorageWithFileSystem(t, 256, 1024, fsys, dir)
 
-	m := transaction.NewManager(l, s, 1)
+	m := transaction.NewManager(l, s, 1, func(frid link.FileRecordID, data []byte) *page.Page {
+		return page.NewFromSlice(data, 0, 0)
+	})
 	m.Run(t.Context(), func(err error) {
 		if err != nil {
 			t.Fatal(err)

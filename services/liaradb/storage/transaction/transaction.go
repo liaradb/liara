@@ -2,9 +2,9 @@ package transaction
 
 import (
 	"context"
+	"slices"
 
 	"github.com/liaradb/liaradb/storage/link"
-	"github.com/liaradb/liaradb/storage/page"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/transaction/bufferlist"
 	"github.com/liaradb/liaradb/storage/transaction/locktable"
@@ -119,7 +119,7 @@ func (t *Transaction) run[R any](
 	r, err := f()
 	if err != nil {
 		if err := t.rollback(ctx); err != nil {
-			panic(err)
+			return r, err
 		}
 
 		return r, err
@@ -144,23 +144,22 @@ func (t *Transaction) rollback(ctx context.Context) error {
 		return err
 	}
 
-	// for _, ur := range slices.Backward(t.undoRecords) {
-	// 	if err := t.revert(ctx, ur); err != nil {
-	// 		return err
-	// 	}
-	// }
+	for _, ur := range slices.Backward(t.undoRecords) {
+		if err := t.revert(ur); err != nil {
+			return err
+		}
+	}
 
 	return nil
 }
 
-func (t *Transaction) revert(ctx context.Context, ur *undoRecord) error {
-	b, err := t.bufferList.Pin(ctx, ur.frid.FileBlockID())
-	if err != nil {
-		return err
+func (t *Transaction) revert(ur *undoRecord) error {
+	b, ok := t.bufferList.Get(ur.frid.FileBlockID())
+	if !ok {
+		return errTransactionFailed(t.id, ErrUnableToRevert)
 	}
 
-	// TODO: Get page header sizes
-	p := page.NewFromSlice(b.Raw(), 0, 0)
+	p := t.manager.getPage(ur.frid, b.Raw())
 	switch ur.action {
 	case record.ActionAppend:
 		p.RevertAppend()

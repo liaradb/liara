@@ -15,11 +15,11 @@ import (
 	"github.com/liaradb/liaradb/server/listener"
 	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/storage/filecache"
+	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/storage/page"
 	"github.com/liaradb/liaradb/storage/recovery/segment"
 	"github.com/liaradb/liaradb/storage/transaction"
 	"github.com/liaradb/liaradb/storage/transaction/log"
-	"github.com/liaradb/liaradb/storage/transaction/record"
 	"google.golang.org/grpc"
 )
 
@@ -52,7 +52,7 @@ func New(conf configuration, fsys *filecache.Cache) *Server {
 		fsys,
 		path.Join(conf.Directory, "log"))
 
-	txManager := transaction.NewManager(log, s, inSize)
+	txManager := transaction.NewManager(log, s, inSize, getPage)
 
 	return &Server{
 		conf:      conf,
@@ -74,7 +74,7 @@ func (s *Server) Run(ctx context.Context) error {
 		}
 	})
 
-	if err := s.txManager.Recover(ctxMain, s.getPage, func(err error) {
+	if err := s.txManager.Recover(ctxMain, func(err error) {
 		if err != nil {
 			panic(err)
 		}
@@ -109,12 +109,12 @@ func (s *Server) Run(ctx context.Context) error {
 	return nil
 }
 
-func (s *Server) getPage(r *record.Record, b *buffer.Buffer) *page.Page {
-	if tablename.IsBTree(r.FileRecordID().FileBlockID().FileName().String()) {
-		return heaprecord.NewPage(b.Raw()).Page
+func getPage(frid link.FileRecordID, data []byte) *page.Page {
+	if tablename.IsBTree(frid.FileBlockID().FileName().String()) {
+		return heaprecord.NewPage(data).Page
 	}
 
-	return page.NewFromSlice(b.Raw(), node.HeaderSize, 0)
+	return page.NewFromSlice(data, node.HeaderSize, 0)
 }
 
 func (s *Server) initEventLog(ctx context.Context) error {

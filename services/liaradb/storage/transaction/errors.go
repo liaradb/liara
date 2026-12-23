@@ -9,6 +9,7 @@ import (
 
 var (
 	ErrTransactionFailed = errors.New("transaction failed")
+	ErrUnableToRevert    = errors.New("unable to revert")
 )
 
 func errTransactionFailed(txnum record.TransactionID, err error) error {

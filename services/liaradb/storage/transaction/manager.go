@@ -31,12 +31,14 @@ type Manager struct {
 	returns       chan record.TransactionID
 	active        set.Set[record.TransactionID]
 	checkpoint    logpage.LogSequenceNumber
+	getPage       replay.GetPage
 }
 
 func NewManager(
 	log *log.Log,
 	storage *buffer.Storage,
 	ltInSize int,
+	getPage replay.GetPage,
 ) *Manager {
 	return &Manager{
 		log:       log,
@@ -45,6 +47,7 @@ func NewManager(
 		txReqs:    make(async.Handler[struct{}, *Transaction]),
 		returns:   make(chan record.TransactionID, returnSize),
 		active:    make(set.Set[record.TransactionID]),
+		getPage:   getPage,
 	}
 }
 
@@ -57,7 +60,7 @@ func (m *Manager) Run(ctx context.Context, onClose func(error)) {
 	slog.Info("transaction manager running")
 }
 
-func (m *Manager) Recover(ctx context.Context, getPage replay.GetPage, onClose func(error)) error {
+func (m *Manager) Recover(ctx context.Context, onClose func(error)) error {
 	if err := m.storage.Run(ctx); err != nil {
 		return err
 	}
@@ -71,7 +74,7 @@ func (m *Manager) Recover(ctx context.Context, getPage replay.GetPage, onClose f
 	slog.Info("recovering...")
 
 	r := replay.NewReplay(m.storage, m.log)
-	recovered, lsn, err := r.Recover(ctx, getPage)
+	recovered, lsn, err := r.Recover(ctx, m.getPage)
 	if err != nil {
 		return err
 	}

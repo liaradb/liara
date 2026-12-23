@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/liaradb/liaradb/storage/buffer"
 	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/storage/page"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
@@ -65,8 +64,8 @@ func TestReplay(t *testing.T) {
 
 			wg.Wait()
 
-			if recovered, lsn, err := r.Recover(t.Context(), func(r *record.Record, b *buffer.Buffer) *page.Page {
-				return page.NewFromSlice(b.Raw(), 4, 4)
+			if recovered, lsn, err := r.Recover(t.Context(), func(frid link.FileRecordID, data []byte) *page.Page {
+				return page.NewFromSlice(data, 4, 4)
 			}); err != nil {
 				t.Fatal(err)
 			} else if !recovered {
@@ -134,8 +133,8 @@ func TestReplay(t *testing.T) {
 
 			wg.Wait()
 
-			if recovered, lsn, err := r.Recover(t.Context(), func(r *record.Record, b *buffer.Buffer) *page.Page {
-				return page.NewFromSlice(b.Raw(), 4, 4)
+			if recovered, lsn, err := r.Recover(t.Context(), func(frid link.FileRecordID, data []byte) *page.Page {
+				return page.NewFromSlice(data, 4, 4)
 			}); err != nil {
 				t.Fatal(err)
 			} else if recovered {

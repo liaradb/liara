@@ -8,6 +8,8 @@ import (
 	"testing/synctest"
 
 	"github.com/liaradb/liaradb/storage/filecache"
+	"github.com/liaradb/liaradb/storage/link"
+	"github.com/liaradb/liaradb/storage/page"
 	"github.com/liaradb/liaradb/storage/transaction/log"
 	"github.com/liaradb/liaradb/storage/transaction/record"
 	"github.com/liaradb/liaradb/util/testing/filetesting"
@@ -85,7 +87,9 @@ func createManager(t *testing.T) (*Manager, *log.Log) {
 	fsys, dir := createFiles()
 	l := createLog(t, fsys, dir)
 	s := storagetesting.CreateStorageWithFileSystem(t, 2, 1024, fsys, dir)
-	m := NewManager(l, s, 1)
+	m := NewManager(l, s, 1, func(frid link.FileRecordID, data []byte) *page.Page {
+		return page.NewFromSlice(data, 0, 0)
+	})
 	m.Run(t.Context(), func(err error) {})
 
 	return m, l
@@ -98,12 +102,15 @@ func createManagerIterator(t *testing.T) (*Manager, *log.Log, func() iter.Seq[*r
 	l, cancel := createLogCancel(t, fsys, dir)
 
 	s := storagetesting.CreateStorageWithFileSystem(t, 2, 1024, fsys, dir)
-	m := NewManager(l, s, 1)
+	m := NewManager(l, s, 1, func(frid link.FileRecordID, data []byte) *page.Page {
+		return page.NewFromSlice(data, 0, 0)
+	})
 
 	ctx, cancel2 := context.WithCancel(t.Context())
 	m.Run(ctx, func(err error) {})
 
 	return m, l, func() iter.Seq[*record.Record] {
+		t.Helper()
 		if err := l.Flush(t.Context()); err != nil {
 			t.Fatal(err)
 		}
@@ -162,5 +169,5 @@ func iterateLog(t *testing.T, fsys filecache.FileSystem, dir string) iter.Seq[*r
 
 func createFiles() (filecache.FileSystem, string) {
 	// return &disk.FileSystem{}, t.TempDir()
-	return filetesting.New(nil), "."
+	return filetesting.New(nil), "dir"
 }

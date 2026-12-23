@@ -6,6 +6,7 @@ import (
 
 	"github.com/liaradb/liaradb/encoder/fixedbuffer"
 	"github.com/liaradb/liaradb/storage/buffer"
+	"github.com/liaradb/liaradb/storage/link"
 	"github.com/liaradb/liaradb/storage/page"
 	"github.com/liaradb/liaradb/storage/recovery/logpage"
 	"github.com/liaradb/liaradb/storage/transaction/log"
@@ -30,7 +31,7 @@ func NewReplay(
 	}
 }
 
-type GetPage func(r *record.Record, b *buffer.Buffer) *page.Page
+type GetPage func(frid link.FileRecordID, data []byte) *page.Page
 
 func (re *Replay) Recover(ctx context.Context, getPage GetPage) (bool, logpage.LogSequenceNumber, error) {
 	re.getPage = getPage
@@ -120,7 +121,7 @@ func (re *Replay) recoverAppend(ctx context.Context, r *record.Record) error {
 
 	defer b.Release()
 
-	p := re.getPage(r, b)
+	p := re.getPage(r.FileRecordID(), b.Raw())
 	if re.skipLSN(r, p) {
 		return nil
 	}
@@ -137,7 +138,7 @@ func (re *Replay) recoverInsert(ctx context.Context, r *record.Record) error {
 
 	defer b.Release()
 
-	p := re.getPage(r, b)
+	p := re.getPage(r.FileRecordID(), b.Raw())
 	if re.skipLSN(r, p) {
 		return nil
 	}
@@ -154,7 +155,7 @@ func (re *Replay) recoverUpdateHeader(ctx context.Context, r *record.Record) err
 
 	defer b.Release()
 
-	p := re.getPage(r, b)
+	p := re.getPage(r.FileRecordID(), b.Raw())
 	if re.skipLSN(r, p) {
 		return nil
 	}
@@ -171,7 +172,7 @@ func (re *Replay) recoverRemove(ctx context.Context, r *record.Record) error {
 
 	defer b.Release()
 
-	p := re.getPage(r, b)
+	p := re.getPage(r.FileRecordID(), b.Raw())
 	if re.skipLSN(r, p) {
 		return nil
 	}
@@ -188,7 +189,7 @@ func (re *Replay) recoverUpdate(ctx context.Context, r *record.Record) error {
 
 	defer b.Release()
 
-	p := re.getPage(r, b)
+	p := re.getPage(r.FileRecordID(), b.Raw())
 	if re.skipLSN(r, p) {
 		return nil
 	}
@@ -205,7 +206,7 @@ func (re *Replay) recordClear(ctx context.Context, r *record.Record) error {
 
 	defer b.Release()
 
-	p := re.getPage(r, b)
+	p := re.getPage(r.FileRecordID(), b.Raw())
 	if re.skipLSN(r, p) {
 		return nil
 	}

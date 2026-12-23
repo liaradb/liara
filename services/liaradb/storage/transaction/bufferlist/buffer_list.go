@@ -19,6 +19,11 @@ func NewBufferList(s *buffer.Storage) *BufferList {
 	}
 }
 
+func (bl *BufferList) Get(fbid link.FileBlockID) (*Buffer, bool) {
+	b, ok := bl.buffers[fbid]
+	return b, ok
+}
+
 func (bl *BufferList) Pin(ctx context.Context, fbid link.FileBlockID) (*Buffer, error) {
 	if b, ok := bl.buffers[fbid]; ok {
 		return b, nil
