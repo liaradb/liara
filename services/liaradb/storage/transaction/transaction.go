@@ -22,23 +22,22 @@ type Transaction struct {
 }
 
 type undoRecord struct {
-	lsn    logpage.LogSequenceNumber
-	action record.Action
-	frid   link.FileRecordID
-	prev   []byte
+	lsn logpage.LogSequenceNumber
+	*record.Record
 }
 
+// TODO: Don't recreate Records here
 func newUndoRecord(
+	txid record.TransactionID,
 	lsn logpage.LogSequenceNumber,
-	action record.Action,
 	frid link.FileRecordID,
+	action record.Action,
+	data []byte,
 	prev []byte,
 ) *undoRecord {
 	return &undoRecord{
 		lsn:    lsn,
-		action: action,
-		frid:   frid,
-		prev:   prev,
+		Record: record.New(txid, frid, action, data, prev),
 	}
 }
 
@@ -154,13 +153,13 @@ func (t *Transaction) rollback(ctx context.Context) error {
 }
 
 func (t *Transaction) revert(ur *undoRecord) error {
-	b, ok := t.bufferList.Get(ur.frid.FileBlockID())
+	b, ok := t.bufferList.Get(ur.FileRecordID().FileBlockID())
 	if !ok {
 		return errTransactionFailed(t.id, ErrUnableToRevert)
 	}
 
-	p := t.manager.getPage(ur.frid, b.Raw())
-	switch ur.action {
+	p := t.manager.getPage(ur.FileRecordID(), b.Raw())
+	switch ur.Action() {
 	case record.ActionAppend:
 		p.RevertAppend()
 	case record.ActionClear:
@@ -181,7 +180,7 @@ func (t *Transaction) Append(
 	lsn, err := t.log.Append(ctx, t.id, frid, data)
 	if err == nil {
 		t.undoRecords = append(t.undoRecords,
-			newUndoRecord(lsn, record.ActionAppend, frid, nil))
+			newUndoRecord(t.id, lsn, frid, record.ActionAppend, data, nil))
 	}
 
 	return lsn, err
@@ -195,7 +194,7 @@ func (t *Transaction) Insert(
 	lsn, err := t.log.Insert(ctx, t.id, frid, data)
 	if err == nil {
 		t.undoRecords = append(t.undoRecords,
-			newUndoRecord(lsn, record.ActionInsert, frid, nil))
+			newUndoRecord(t.id, lsn, frid, record.ActionInsert, data, nil))
 	}
 
 	return lsn, err
@@ -210,7 +209,7 @@ func (t *Transaction) Update(
 	lsn, err := t.log.Update(ctx, t.id, frid, data, prev)
 	if err == nil {
 		t.undoRecords = append(t.undoRecords,
-			newUndoRecord(lsn, record.ActionUpdate, frid, prev))
+			newUndoRecord(t.id, lsn, frid, record.ActionUpdate, data, prev))
 	}
 
 	return lsn, err
@@ -224,7 +223,7 @@ func (t *Transaction) Clear(
 	lsn, err := t.log.Clear(ctx, t.id, frid, prev)
 	if err == nil {
 		t.undoRecords = append(t.undoRecords,
-			newUndoRecord(lsn, record.ActionClear, frid, prev))
+			newUndoRecord(t.id, lsn, frid, record.ActionClear, nil, prev))
 	}
 
 	return lsn, err
@@ -239,7 +238,7 @@ func (t *Transaction) UpdateHeader(
 	lsn, err := t.log.UpdateHeader(ctx, t.id, frid, data, prev)
 	if err == nil {
 		t.undoRecords = append(t.undoRecords,
-			newUndoRecord(lsn, record.ActionUpdateHeader, frid, prev))
+			newUndoRecord(t.id, lsn, frid, record.ActionUpdateHeader, data, prev))
 	}
 
 	return lsn, err
