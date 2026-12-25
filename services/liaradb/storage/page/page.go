@@ -244,6 +244,12 @@ func (p *Page) RecoverClear() {
 	p.Clear()
 }
 
+func (p *Page) RevertClear(data []byte) {
+	if n := copy(p.data, data); n < len(data) {
+		panic("incomplete recovery")
+	}
+}
+
 func (p *Page) Clear() {
 	clear(p.data)
 	p.list.Clear()

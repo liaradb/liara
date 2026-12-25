@@ -10,6 +10,7 @@ func Revert(p *page.Page, r *record.Record) {
 	case record.ActionAppend:
 		p.RevertAppend()
 	case record.ActionClear:
+		p.RevertClear(r.Reverse())
 	case record.ActionInsert:
 	case record.ActionRemove:
 	case record.ActionUpdate:

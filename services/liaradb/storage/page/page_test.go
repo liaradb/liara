@@ -588,19 +588,36 @@ func TestPage_RecoverHeader__Panic(t *testing.T) {
 	})
 }
 
-func TestPage_RecoverClear(t *testing.T) {
+func TestPage__Clear(t *testing.T) {
 	t.Parallel()
 
-	p := New(40, 4, 4)
-	want := slices.Clone(p.Data())
+	t.Run("should recover", func(t *testing.T) {
+		p := New(40, 4, 4)
+		want := slices.Clone(p.Data())
 
-	p.CommitAppend(8)
+		p.CommitAppend(8)
 
-	p.RecoverClear()
+		p.RecoverClear()
 
-	if data := p.Data(); !slices.Equal(data, want) {
-		t.Errorf("incorrect data: %v, expected: %v", data, want)
-	}
+		if data := p.Data(); !slices.Equal(data, want) {
+			t.Errorf("incorrect data: %v, expected: %v", data, want)
+		}
+	})
+
+	t.Run("should recover", func(t *testing.T) {
+		p := New(40, 4, 4)
+		want := slices.Clone(p.Data())
+
+		p.CommitAppend(8)
+
+		p.Clear()
+
+		p.RevertClear(want)
+
+		if data := p.Data(); !slices.Equal(data, want) {
+			t.Errorf("incorrect data: %v, expected: %v", data, want)
+		}
+	})
 }
 
 func TestPage_IsPage(t *testing.T) {
