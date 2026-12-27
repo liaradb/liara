@@ -1,6 +1,6 @@
 package value
 
-import "github.com/cardboardrobots/baseerror"
+import "github.com/liaradb/liaradb/encoder/baseerror"
 
 var (
 	ErrNoEvents                = baseerror.ErrInvalidArgument.Wrap("no events")

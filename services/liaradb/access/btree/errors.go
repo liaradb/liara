@@ -3,7 +3,7 @@ package btree
 import (
 	"errors"
 
-	"github.com/cardboardrobots/baseerror"
+	"github.com/liaradb/liaradb/encoder/baseerror"
 )
 
 var (

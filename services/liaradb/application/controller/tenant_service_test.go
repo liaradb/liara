@@ -4,10 +4,10 @@ import (
 	"context"
 	"iter"
 
-	"github.com/cardboardrobots/baseerror"
 	"github.com/liaradb/liaradb/application/domain/command"
 	"github.com/liaradb/liaradb/application/domain/entity"
 	"github.com/liaradb/liaradb/application/domain/value"
+	"github.com/liaradb/liaradb/encoder/baseerror"
 )
 
 type testTenantService struct {

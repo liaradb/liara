@@ -1,11 +1,7 @@
 github.com/beorn7/perks v1.0.1 h1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=
 github.com/beorn7/perks v1.0.1/go.mod h1:G2ZrVWU2WbWT9wwq4/hrbKbnv/1ERSJQ0ibhJ6rlkpw=
-github.com/cardboardrobots/baseerror v0.0.2 h1:yUPtCY0ZuXyuaXRJOwfoOi5HeL871CVEN0KRXeC+Fpc=
-github.com/cardboardrobots/baseerror v0.0.2/go.mod h1:Cj0486tCPpBKJH57bsIHRZenNMERA4MEXZ7BkDvi9ZY=
 github.com/cardboardrobots/config v0.0.0 h1:4/W8u8Wb+VVnV1hUDwVSZEqsWkvkb2TeJGlN9UYQG5k=
 github.com/cardboardrobots/config v0.0.0/go.mod h1:Jge5KTiBh9sL+fLY9c4O2rKa3MZgzZMSOSDnTK+LPp0=
-github.com/cardboardrobots/errormap v0.0.0 h1:voUxTFJmpZcNJMmaidc2tRR52+PwOIOwVXJC+p3IlHA=
-github.com/cardboardrobots/errormap v0.0.0/go.mod h1:Y1+F2Xqp+jSfCSPPiFwsfDBb2+IV8Fc9zLniLAVMjMs=
 github.com/cenkalti/backoff/v5 v5.0.3 h1:ZN+IMa753KfX5hd8vVaMixjnqRZ3y8CuJKRKj1xcsSM=
 github.com/cenkalti/backoff/v5 v5.0.3/go.mod h1:rkhZdG3JZukswDf7f0cwqPNk4K0sa+F97BxZthm/crw=
 github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=

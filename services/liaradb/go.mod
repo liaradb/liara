@@ -5,9 +5,7 @@ go 1.27.3
 replace github.com/liaradb/eventsource_go => ../../modules/eventsource_go
 
 require (
-	github.com/cardboardrobots/baseerror v0.0.2
 	github.com/cardboardrobots/config v0.0.0
-	github.com/cardboardrobots/errormap v0.0.0
 	github.com/grpc-ecosystem/go-grpc-middleware/v2 v2.3.4
 	github.com/liaradb/eventsource_go v0.0.0-00010101000000-000000000000
 	go.opentelemetry.io/contrib/exporters/autoexport v0.72.0
