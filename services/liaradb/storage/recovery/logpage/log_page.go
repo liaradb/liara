@@ -59,7 +59,7 @@ func (lp *LogPage) Next(size int16) ([]byte, []byte) {
 	return lp.page.Next(size)
 }
 
-func (lp *LogPage) Commit(size int16) {
+func (lp *LogPage) CommitAppend(size int16) {
 	_ = lp.page.CommitAppend(size)
 }
 

@@ -101,7 +101,7 @@ func (n *Node) CommitAppend(size int16) {
 
 func (n *Node) CommitInsert(size int16, index link.SlotID) {
 	_, b, _ := n.page.NextMustFit(size)
-	sid := n.page.Insert(size, index)
+	sid := n.page.CommitInsert(size, index)
 	frid := n.buffer.FileBlockID().FileRecordID(sid)
 
 	n.addAction(newInsertAction(frid, slices.Clone(b)))

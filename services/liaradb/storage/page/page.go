@@ -59,8 +59,16 @@ func NewFromSlice(
 	return &p
 }
 
-func (p *Page) Data() []byte {
-	return p.data
+func (p *Page) Data() []byte       { return p.data }
+func (p *Page) Header() []byte     { return p.data[headerSize : headerSize+p.headerSize] }
+func (p *Page) Count() link.SlotID { return p.list.Count() }
+func (p *Page) IsEmpty() bool      { return Magic(p.magic.Get()).IsEmpty() }
+func (p *Page) IsPage() bool       { return Magic(p.magic.Get()).IsPage() }
+func (p *Page) initMagic()         { p.magic.Set(int32(MagicPage)) } // TODO: When do we set and test this value?
+func (h *Page) TrackingID() uint64 { return h.trackingID.GetUnsigned() }
+
+func (h *Page) SetTrackingID(trackingID uint64) {
+	h.trackingID.SetUnsigned(trackingID)
 }
 
 func (p *Page) Fill(data []byte) {
@@ -82,10 +90,6 @@ func (p *Page) reset(n int) {
 	clear(p.data[n:])
 	p.list.Reset()
 	p.initNext()
-}
-
-func (p *Page) Header() []byte {
-	return p.data[headerSize : headerSize+p.headerSize]
 }
 
 func (p *Page) Slot(i link.SlotID) ([]byte, []byte) {
@@ -187,20 +191,13 @@ func (p *Page) Space() int16 {
 	return max(space, 0)
 }
 
+// Append
+
 func (p *Page) CommitAppend(size int16) link.SlotID {
 	fullSize := size + p.slotHeaderSize
 	start := p.next - fullSize
 
 	_, sid := p.list.Push(start, fullSize)
-	p.next = start
-	return sid
-}
-
-func (p *Page) Insert(size int16, i link.SlotID) link.SlotID {
-	fullSize := size + p.slotHeaderSize
-	start := p.next - fullSize
-
-	_, sid := p.list.Insert(start, fullSize, i)
 	p.next = start
 	return sid
 }
@@ -219,10 +216,15 @@ func (p *Page) RevertAppend() {
 	p.initNext()
 }
 
-func (p *Page) RecoverUpdate(i link.SlotID, data []byte) {
-	if n := copy(p.list.Slot(i).SliceUnsafe(), data); n < len(data) {
-		panic("incomplete recovery")
-	}
+// Insert
+
+func (p *Page) CommitInsert(size int16, i link.SlotID) link.SlotID {
+	fullSize := size + p.slotHeaderSize
+	start := p.next - fullSize
+
+	_, sid := p.list.Insert(start, fullSize, i)
+	p.next = start
+	return sid
 }
 
 func (p *Page) RecoverInsert(i link.SlotID, data []byte) {
@@ -231,13 +233,36 @@ func (p *Page) RecoverInsert(i link.SlotID, data []byte) {
 		panic("incomplete recovery")
 	}
 
-	_ = p.Insert(int16(len(data))-p.slotHeaderSize, i)
+	_ = p.CommitInsert(int16(len(data))-p.slotHeaderSize, i)
 }
+
+func (p *Page) RevertInsert(i link.SlotID, prev []byte) {
+	panic("unimplemented")
+}
+
+// Update
+
+func (p *Page) RecoverUpdate(i link.SlotID, data []byte) {
+	if n := copy(p.list.Slot(i).SliceUnsafe(), data); n < len(data) {
+		panic("incomplete recovery")
+	}
+}
+
+// Update Header
 
 func (p *Page) RecoverHeader(data []byte) {
 	if n := copy(p.Header(), data); n < len(data) {
 		panic("incomplete recovery")
 	}
+}
+
+// Clear
+
+func (p *Page) Clear() {
+	clear(p.data)
+	p.list.Clear()
+	p.initMagic()
+	p.initNext()
 }
 
 func (p *Page) RecoverClear() {
@@ -250,33 +275,8 @@ func (p *Page) RevertClear(data []byte) {
 	}
 }
 
-func (p *Page) Clear() {
-	clear(p.data)
-	p.list.Clear()
-	p.initMagic()
-	p.initNext()
-}
+// Delete
 
 func (p *Page) Delete(i link.SlotID) {
 	p.list.Delete(i)
 }
-
-func (p *Page) Count() link.SlotID {
-	return p.list.Count()
-}
-
-// TODO: When do we set and test this value?
-func (p *Page) initMagic() {
-	p.magic.Set(int32(MagicPage))
-}
-
-func (p *Page) IsEmpty() bool {
-	return Magic(p.magic.Get()).IsEmpty()
-}
-
-func (p *Page) IsPage() bool {
-	return Magic(p.magic.Get()).IsPage()
-}
-
-func (h *Page) TrackingID() uint64              { return h.trackingID.GetUnsigned() }
-func (h *Page) SetTrackingID(trackingID uint64) { h.trackingID.SetUnsigned(trackingID) }

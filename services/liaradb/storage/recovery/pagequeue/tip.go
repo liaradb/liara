@@ -101,7 +101,7 @@ func (t *Tip) commitPages() {
 func (t *Tip) commitPage(p *logpage.LogPage, i int) {
 	size := t.sizes[i]
 	if size != 0 {
-		p.Commit(size)
+		p.CommitAppend(size)
 	}
 }
 

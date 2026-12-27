@@ -196,7 +196,7 @@ func TestLogPage_Next_Commit(t *testing.T) {
 	header[0] = 12
 	data[1] = 34
 
-	p.Commit(8)
+	p.CommitAppend(8)
 
 	c := 0
 	for header, data = range p.Slots() {
@@ -243,7 +243,7 @@ func TestLogPage_Slots(t *testing.T) {
 		h, d := p.Next(int16(len(item.d)))
 		copy(h, item.h)
 		copy(d, item.d)
-		p.Commit(int16(len(item.d)))
+		p.CommitAppend(int16(len(item.d)))
 	}
 
 	result := make([]row, 0, len(want))

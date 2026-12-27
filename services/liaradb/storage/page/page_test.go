@@ -237,7 +237,7 @@ func TestPage_Insert(t *testing.T) {
 		header[0] = 3
 		data[0] = 4
 
-		_ = p.Insert(8, 0)
+		_ = p.CommitInsert(8, 0)
 
 		if c := p.Count(); c != 2 {
 			t.Errorf("incorrect count: %v, expected: %v", c, 2)
@@ -503,14 +503,14 @@ func TestPage_RecoverInsert(t *testing.T) {
 		header[1] = 1
 		data[2] = 2
 
-		_ = p0.Insert(8, link.SlotID(0))
+		_ = p0.CommitInsert(8, link.SlotID(0))
 	}
 	{
 		header, data := p0.Next(8)
 		header[1] = 3
 		data[2] = 4
 
-		_ = p0.Insert(8, link.SlotID(0))
+		_ = p0.CommitInsert(8, link.SlotID(0))
 	}
 
 	slots0 := make([][]byte, 0)
