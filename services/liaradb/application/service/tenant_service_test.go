@@ -13,6 +13,8 @@ import (
 	"github.com/liaradb/liaradb/application/domain/command"
 	"github.com/liaradb/liaradb/application/domain/entity"
 	"github.com/liaradb/liaradb/application/domain/value"
+	"github.com/liaradb/liaradb/storage/filecache"
+	"github.com/liaradb/liaradb/util/testing/filetesting"
 	"github.com/liaradb/liaradb/util/testing/should"
 )
 
@@ -79,6 +81,29 @@ func TestTenantService_Create(t *testing.T) {
 		cancel()
 
 		if _, err := ts.Get(ctx, tid); err == nil {
+			t.Fatal("should return error")
+		}
+	}))
+
+	t.Run("should return an error if file error", should.Sync(func(t *testing.T) {
+		t.Skip()
+		fs, dir := createFiles()
+		m, _ := createManagerFromFileSystem(t, 1024, 1024, fs, dir)
+
+		ic := indexed.New(heap.New())
+		ts := NewTenantService(m, tenant.New(ic))
+
+		fsys := fs.(*filecache.Cache).FSYS().(*filetesting.FileSystem)
+		fsys.SetFail(true)
+		defer func() {
+			fsys.SetFail(false)
+		}()
+
+		name := value.NewTenantName("name")
+
+		if _, err := ts.Create(t.Context(), command.CreateTenant{
+			TenantName: name,
+		}); err == nil {
 			t.Fatal("should return error")
 		}
 	}))
