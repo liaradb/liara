@@ -76,6 +76,10 @@ func (p *Page) Fill(data []byte) {
 	p.reset(n)
 }
 
+func (bp *Page) Shadow(base *Page) {
+	bp.Fill(base.Data())
+}
+
 func (p *Page) Replace(r io.Reader) error {
 	n, err := r.Read(p.data)
 	if err != nil {

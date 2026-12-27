@@ -75,7 +75,7 @@ func (lp *LogPage) AddHandler(handler func()) {
 }
 
 func (lp *LogPage) Shadow(base *LogPage) {
-	lp.page.Fill(base.page.Data())
+	lp.page.Shadow(base.page)
 	lp.handlers = base.handlers
 	base.handlers = nil
 }

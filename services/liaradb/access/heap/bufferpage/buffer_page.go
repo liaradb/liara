@@ -34,7 +34,7 @@ func (h *BufferPage) SetLogSequenceNumber(lsn logpage.LogSequenceNumber) {
 func (bp *BufferPage) FileBlockID() link.FileBlockID { return bp.buffer.FileBlockID() }
 
 func (bp *BufferPage) Shadow(base *BufferPage) {
-	bp.page.Fill(base.page.Data())
+	bp.page.Shadow(base.page.Page)
 }
 
 // TODO: Must latch before write
