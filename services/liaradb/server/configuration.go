@@ -3,7 +3,7 @@ package server
 import (
 	"os"
 
-	"github.com/cardboardrobots/config"
+	"github.com/liaradb/liaradb/util/config"
 )
 
 type configuration struct {
