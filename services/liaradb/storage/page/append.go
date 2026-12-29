@@ -1,8 +1,4 @@
-package action
-
-import (
-	"github.com/liaradb/liaradb/storage/page"
-)
+package page
 
 type Append struct {
 	data []byte
@@ -14,10 +10,10 @@ func NewAppend(data []byte) Append {
 	}
 }
 
-func (a *Append) Redo(p *page.Page) {
+func (a *Append) Redo(p *Page) {
 	p.RecoverAppend(a.data)
 }
 
-func (a *Append) Undo(p *page.Page) {
+func (a *Append) Undo(p *Page) {
 	p.RevertAppend()
 }

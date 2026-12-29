@@ -1,9 +1,6 @@
-package action
+package page
 
-import (
-	"github.com/liaradb/liaradb/storage/link"
-	"github.com/liaradb/liaradb/storage/page"
-)
+import "github.com/liaradb/liaradb/storage/link"
 
 type Insert struct {
 	i    link.SlotID
@@ -17,10 +14,10 @@ func NewInsert(i link.SlotID, data []byte) Insert {
 	}
 }
 
-func (i *Insert) Redo(p *page.Page) {
+func (i *Insert) Redo(p *Page) {
 	p.RecoverInsert(i.i, i.data)
 }
 
-func (i *Insert) Undo(p *page.Page) {
+func (i *Insert) Undo(p *Page) {
 	panic("unimplemented")
 }

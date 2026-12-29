@@ -1,6 +1,4 @@
-package action
-
-import "github.com/liaradb/liaradb/storage/page"
+package page
 
 type UpdateHeader struct {
 	data []byte
@@ -14,11 +12,11 @@ func NewUpdateHeader(data []byte, prev []byte) UpdateHeader {
 	}
 }
 
-func (u *UpdateHeader) Redo(p *page.Page) {
+func (u *UpdateHeader) Redo(p *Page) {
 	p.RecoverHeader(u.data)
 
 }
 
-func (u *UpdateHeader) Undo(p *page.Page) {
+func (u *UpdateHeader) Undo(p *Page) {
 	panic("unimplemented")
 }

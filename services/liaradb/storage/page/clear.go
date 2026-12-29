@@ -1,6 +1,4 @@
-package action
-
-import "github.com/liaradb/liaradb/storage/page"
+package page
 
 type Clear struct {
 	prev []byte
@@ -12,10 +10,10 @@ func NewClear(prev []byte) Clear {
 	}
 }
 
-func (c *Clear) Redo(p *page.Page) {
+func (c *Clear) Redo(p *Page) {
 	p.RecoverClear()
 }
 
-func (c *Clear) Undo(p *page.Page) {
+func (c *Clear) Undo(p *Page) {
 	p.RevertClear(c.prev)
 }
