@@ -60,7 +60,7 @@ func (lp *LogPage) Next(size int16) ([]byte, []byte) {
 }
 
 func (lp *LogPage) CommitAppend(size int16) {
-	_ = lp.page.CommitAppend(size)
+	_ = lp.page.CommitAppendNoRecord(size)
 }
 
 func (lp *LogPage) Complete() {

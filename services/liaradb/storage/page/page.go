@@ -197,6 +197,15 @@ func (p *Page) Space() int16 {
 
 // Append
 
+func (p *Page) CommitAppendNoRecord(size int16) link.SlotID {
+	fullSize := size + p.slotHeaderSize
+	start := p.next - fullSize
+
+	_, sid := p.list.Push(start, fullSize)
+	p.next = start
+	return sid
+}
+
 func (p *Page) CommitAppend(size int16) link.SlotID {
 	fullSize := size + p.slotHeaderSize
 	start := p.next - fullSize
