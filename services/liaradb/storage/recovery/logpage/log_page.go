@@ -26,7 +26,7 @@ func New(size int16, slotHeaderSize int16) *LogPage {
 }
 
 func (lp *LogPage) Clear() {
-	lp.page.Clear()
+	_ = lp.page.Clear()
 }
 
 func (lp *LogPage) Reset() {

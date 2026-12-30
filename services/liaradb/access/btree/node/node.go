@@ -41,7 +41,7 @@ func (n *Node) Clear() {
 	n.addAction(newClearAction(
 		n.buffer.FileBlockID().FileRecordID(0),
 		slices.Clone(n.page.Data())))
-	n.page.Clear()
+	_ = n.page.Clear()
 }
 
 func (n *Node) Release() { n.buffer.Release() }
@@ -92,7 +92,7 @@ func (n *Node) Append(size int16) ([]byte, bool) {
 
 func (n *Node) CommitAppend(size int16) {
 	_, b, _ := n.page.NextMustFit(size)
-	sid := n.page.CommitAppend(size)
+	sid, _ := n.page.CommitAppend(size)
 	frid := n.buffer.FileBlockID().FileRecordID(sid)
 
 	n.addAction(newAppendAction(frid, slices.Clone(b)))
@@ -101,7 +101,7 @@ func (n *Node) CommitAppend(size int16) {
 
 func (n *Node) CommitInsert(size int16, index link.SlotID) {
 	_, b, _ := n.page.NextMustFit(size)
-	sid := n.page.CommitInsert(size, index)
+	sid, _ := n.page.CommitInsert(size, index)
 	frid := n.buffer.FileBlockID().FileRecordID(sid)
 
 	n.addAction(newInsertAction(frid, slices.Clone(b)))

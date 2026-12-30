@@ -3,6 +3,7 @@ package page
 import (
 	"io"
 	"iter"
+	"slices"
 
 	"github.com/liaradb/liaradb/encoder/wrap"
 	"github.com/liaradb/liaradb/storage/link"
@@ -206,13 +207,13 @@ func (p *Page) CommitAppendNoRecord(size int16) link.SlotID {
 	return sid
 }
 
-func (p *Page) CommitAppend(size int16) link.SlotID {
+func (p *Page) CommitAppend(size int16) (link.SlotID, Append) {
 	fullSize := size + p.slotHeaderSize
 	start := p.next - fullSize
 
-	_, sid := p.list.Push(start, fullSize)
+	s, sid := p.list.Push(start, fullSize)
 	p.next = start
-	return sid
+	return sid, NewAppend(s.SliceUnsafe())
 }
 
 func (p *Page) RecoverAppend(data []byte) {
@@ -221,7 +222,7 @@ func (p *Page) RecoverAppend(data []byte) {
 		panic("incomplete recovery")
 	}
 
-	p.CommitAppend(int16(len(data)) - p.slotHeaderSize)
+	_ = p.CommitAppendNoRecord(int16(len(data)) - p.slotHeaderSize)
 }
 
 func (p *Page) RevertAppend() {
@@ -231,7 +232,7 @@ func (p *Page) RevertAppend() {
 
 // Insert
 
-func (p *Page) CommitInsert(size int16, i link.SlotID) link.SlotID {
+func (p *Page) commitInsertNoRecord(size int16, i link.SlotID) link.SlotID {
 	fullSize := size + p.slotHeaderSize
 	start := p.next - fullSize
 
@@ -240,13 +241,22 @@ func (p *Page) CommitInsert(size int16, i link.SlotID) link.SlotID {
 	return sid
 }
 
+func (p *Page) CommitInsert(size int16, i link.SlotID) (link.SlotID, Insert) {
+	fullSize := size + p.slotHeaderSize
+	start := p.next - fullSize
+
+	s, sid := p.list.Insert(start, fullSize, i)
+	p.next = start
+	return sid, NewInsert(sid, s.SliceUnsafe())
+}
+
 func (p *Page) RecoverInsert(i link.SlotID, data []byte) {
 	slot := p.recoverSlot(int16(len(data)))
 	if n := copy(slot, data); n < len(data) {
 		panic("incomplete recovery")
 	}
 
-	_ = p.CommitInsert(int16(len(data))-p.slotHeaderSize, i)
+	_ = p.commitInsertNoRecord(int16(len(data))-p.slotHeaderSize, i)
 }
 
 func (p *Page) RevertInsert(i link.SlotID, prev []byte) {
@@ -271,15 +281,17 @@ func (p *Page) RecoverHeader(data []byte) {
 
 // Clear
 
-func (p *Page) Clear() {
+func (p *Page) Clear() Clear {
+	prev := slices.Clone(p.data)
 	clear(p.data)
 	p.list.Clear()
 	p.initMagic()
 	p.initNext()
+	return NewClear(prev)
 }
 
 func (p *Page) RecoverClear() {
-	p.Clear()
+	_ = p.Clear()
 }
 
 func (p *Page) RevertClear(data []byte) {

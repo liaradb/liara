@@ -43,7 +43,7 @@ func (bp *BufferPage) Release() {
 }
 
 func (bp *BufferPage) CommitAppend(size int16) {
-	_ = bp.page.CommitAppend(size)
+	_, _ = bp.page.CommitAppend(size)
 	// TODO: Verify this the correct time to do this
 	bp.buffer.SetDirty()
 }

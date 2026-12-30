@@ -11,6 +11,7 @@ import (
 	"github.com/liaradb/liaradb/util/testing/should"
 )
 
+// TODO: Test record return values
 func TestPage_New(t *testing.T) {
 	t.Parallel()
 
@@ -46,7 +47,7 @@ func TestPage_Fill(t *testing.T) {
 		t.Errorf("incorrect data: %v, expected: %v", data, want)
 	}
 
-	p.Clear()
+	_ = p.Clear()
 
 	want = make([]byte, 20)
 	_ = scan.SetInt32(want, int32(MagicPage))
@@ -70,7 +71,7 @@ func TestPage_Replace(t *testing.T) {
 		t.Errorf("incorrect data: %v, expected: %v", data, want)
 	}
 
-	p.Clear()
+	_ = p.Clear()
 
 	want = make([]byte, 20)
 	_ = scan.SetInt32(want, int32(MagicPage))
@@ -132,7 +133,7 @@ func TestPage_Next(t *testing.T) {
 		t.Errorf("incorrect length: %v, expected: %v", l, 8)
 	}
 
-	_ = p.CommitAppend(8)
+	_, _ = p.CommitAppend(8)
 
 	header, data = p.Slot(0)
 
@@ -149,7 +150,7 @@ func TestPage_Next__Empty(t *testing.T) {
 	t.Parallel()
 
 	p := New(32, 4, 4)
-	_ = p.CommitAppend(18)
+	_, _ = p.CommitAppend(12)
 
 	header, data := p.Next(2)
 	if l := len(header); l != 0 {
@@ -180,7 +181,7 @@ func TestPage_NextMustFit(t *testing.T) {
 		t.Errorf("incorrect length: %v, expected: %v", l, 8)
 	}
 
-	_ = p.CommitAppend(8)
+	_, _ = p.CommitAppend(8)
 
 	header, data = p.Slot(0)
 
@@ -216,7 +217,7 @@ func TestPage_Insert(t *testing.T) {
 		header[0] = 1
 		data[0] = 2
 
-		_ = p.CommitAppend(8)
+		_, _ = p.CommitAppend(8)
 
 		if c := p.Count(); c != 1 {
 			t.Errorf("incorrect count: %v, expected: %v", c, 1)
@@ -237,7 +238,7 @@ func TestPage_Insert(t *testing.T) {
 		header[0] = 3
 		data[0] = 4
 
-		_ = p.CommitInsert(8, 0)
+		_, _ = p.CommitInsert(8, 0)
 
 		if c := p.Count(); c != 2 {
 			t.Errorf("incorrect count: %v, expected: %v", c, 2)
@@ -304,10 +305,10 @@ func TestPage_Slot(t *testing.T) {
 	}
 
 	_, _ = p.Next(8)
-	_ = p.CommitAppend(8)
+	_, _ = p.CommitAppend(8)
 
 	_, _ = p.Next(8)
-	_ = p.CommitAppend(8)
+	_, _ = p.CommitAppend(8)
 
 	_, _ = p.Slot(0)
 	_, _ = p.Slot(1)
@@ -336,7 +337,7 @@ func TestPage_Slots(t *testing.T) {
 	for _, v := range want {
 		_, b := p.Next(8)
 		_ = scan.SetInt64(b, v)
-		_ = p.CommitAppend(8)
+		_, _ = p.CommitAppend(8)
 	}
 
 	result := make([]int64, 0, 5)
@@ -359,7 +360,7 @@ func TestPage_SlotsRange(t *testing.T) {
 	for _, v := range want {
 		_, b := p.Next(8)
 		_ = scan.SetInt64(b, v)
-		_ = p.CommitAppend(8)
+		_, _ = p.CommitAppend(8)
 	}
 
 	result := make([]int64, 0, 5)
@@ -387,7 +388,7 @@ func TestPage_SlotsReverse(t *testing.T) {
 	for _, v := range want {
 		_, b := p.Next(8)
 		_ = scan.SetInt64(b, v)
-		_ = p.CommitAppend(8)
+		_, _ = p.CommitAppend(8)
 	}
 
 	result := make([]int64, 0, 5)
@@ -413,7 +414,7 @@ func TestPage_Delete(t *testing.T) {
 	p := New(40, 4, 4)
 
 	_, _ = p.Next(8)
-	_ = p.CommitAppend(8)
+	_, _ = p.CommitAppend(8)
 
 	_, _ = p.Slot(0)
 
@@ -432,7 +433,7 @@ func TestPage_RecoverAppend(t *testing.T) {
 	header[1] = 1
 	data[2] = 2
 
-	_ = p0.CommitAppend(8)
+	_, _ = p0.CommitAppend(8)
 
 	slots0 := make([][]byte, 0)
 	for h, b := range p0.Slots() {
@@ -467,7 +468,7 @@ func TestPage_RevertAppend(t *testing.T) {
 	header[1] = 1
 	data[2] = 2
 
-	sid := p.CommitAppend(8)
+	sid, _ := p.CommitAppend(8)
 	h, b := p.Slot(sid)
 	slot := append(slices.Clone(h), b...)
 
@@ -503,14 +504,14 @@ func TestPage_RecoverInsert(t *testing.T) {
 		header[1] = 1
 		data[2] = 2
 
-		_ = p0.CommitInsert(8, link.SlotID(0))
+		_, _ = p0.CommitInsert(8, link.SlotID(0))
 	}
 	{
 		header, data := p0.Next(8)
 		header[1] = 3
 		data[2] = 4
 
-		_ = p0.CommitInsert(8, link.SlotID(0))
+		_, _ = p0.CommitInsert(8, link.SlotID(0))
 	}
 
 	slots0 := make([][]byte, 0)
@@ -595,7 +596,7 @@ func TestPage__Clear(t *testing.T) {
 		p := New(40, 4, 4)
 		want := slices.Clone(p.Data())
 
-		p.CommitAppend(8)
+		_, _ = p.CommitAppend(8)
 
 		p.RecoverClear()
 
@@ -608,9 +609,9 @@ func TestPage__Clear(t *testing.T) {
 		p := New(40, 4, 4)
 		want := slices.Clone(p.Data())
 
-		p.CommitAppend(8)
+		_, _ = p.CommitAppend(8)
 
-		p.Clear()
+		_ = p.Clear()
 
 		p.RevertClear(want)
 
